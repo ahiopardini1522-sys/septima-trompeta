@@ -1,0 +1,213 @@
+// ==========================================================
+//  LA SÉPTIMA TROMPETA — Arranque, sesión y navegación
+// ==========================================================
+import { initData, auth, db, MODO, mensajeError } from './data.js';
+import { IGLESIA } from './config.js';
+import { $, $$, icono, esc, toast, cerrarModalSuperior, cerrarTodosLosModales } from './ui.js';
+import { sesion, iniciarSincronizacion, detenerSincronizacion, esLider } from './store.js';
+import { aplicarTema } from './tema.js';
+import { iniciarNotificaciones, detenerNotificaciones, noLeidas, alCambiarHistorial, programarRecordatorios } from './notificaciones.js';
+import { pantallaLogin, pantallaPendiente, pantallaCompletarPerfil } from './views/login.js';
+
+import vInicio from './views/inicio.js';
+import vCalendario from './views/calendario.js';
+import vVigilias from './views/vigilias.js';
+import vOracion from './views/oracion.js';
+import vPerfil from './views/perfil.js';
+import vReuniones from './views/reuniones.js';
+import vAvisos from './views/avisos.js';
+import vEstudios from './views/estudios.js';
+import vMiembros from './views/miembros.js';
+import vAdmin from './views/admin.js';
+import vNotificaciones from './views/notificaciones.js';
+
+const RUTAS = {
+  inicio: { vista: vInicio, titulo: IGLESIA.nombre, nav: 'inicio' },
+  calendario: { vista: vCalendario, titulo: 'Calendario', nav: 'calendario' },
+  vigilias: { vista: vVigilias, titulo: 'Vigilias', nav: 'vigilias' },
+  oracion: { vista: vOracion, titulo: 'Oración', nav: 'oracion' },
+  perfil: { vista: vPerfil, titulo: 'Mi perfil', nav: 'perfil' },
+  reuniones: { vista: vReuniones, titulo: 'Reuniones y cultos', nav: 'calendario' },
+  avisos: { vista: vAvisos, titulo: 'Avisos y comunicados', nav: 'inicio' },
+  estudios: { vista: vEstudios, titulo: 'Estudios bíblicos', nav: 'inicio' },
+  miembros: { vista: vMiembros, titulo: 'Miembros', nav: 'perfil' },
+  admin: { vista: vAdmin, titulo: 'Administración', nav: 'perfil', soloLider: true },
+  notificaciones: { vista: vNotificaciones, titulo: 'Notificaciones', nav: 'inicio' }
+};
+
+const app = $('#app');
+let limpiarVista = null;
+let cancelarPerfil = null;
+let rolAnterior = null;
+let shellMontado = false;
+
+aplicarTema();
+
+// ---------- Arranque ----------
+(async function arrancar() {
+  try {
+    await initData();
+  } catch (e) {
+    console.error(e);
+    app.innerHTML = `<div class="login"><div class="caja centro"><h2>Sin conexión</h2><p>No se pudo conectar con el servidor de la iglesia. Revisá tu conexión a internet y volvé a abrir la aplicación.</p><button class="btn oro bloque" onclick="location.reload()">Reintentar</button></div></div>`;
+    return;
+  }
+  registrarSW();
+  configurarNativo();
+  auth.onChange(alCambiarUsuario);
+})();
+
+let registrando = false;
+export function marcarRegistro(v) { registrando = v; }
+
+async function alCambiarUsuario(u) {
+  cancelarPerfil?.(); cancelarPerfil = null;
+  sesion.usuario = u;
+  if (!u) {
+    salirDeLaApp();
+    pantallaLogin(app);
+    return;
+  }
+  app.innerHTML = `<div class="splash"><img src="img/logo.svg" alt=""><div class="nombre">${esc(IGLESIA.nombre)}</div><div class="lema">${esc(IGLESIA.lema)}</div></div>`;
+  let primera = true;
+  cancelarPerfil = db.watchDoc('usuarios', u.uid, (perfil) => {
+    sesion.perfil = perfil;
+    if (!perfil) {
+      if (registrando) return; // el perfil se está creando
+      salirDeLaApp();
+      pantallaCompletarPerfil(app);
+      return;
+    }
+    if (perfil.tema) aplicarTema(perfil.tema);
+    if (perfil.estado !== 'activo') {
+      salirDeLaApp();
+      pantallaPendiente(app, perfil);
+      return;
+    }
+    if (!shellMontado || rolAnterior !== perfil.rol || JSON.stringify(perfil.permisos || {}) !== sesion._permisosPrev) {
+      const cambioRol = shellMontado && rolAnterior && rolAnterior !== perfil.rol;
+      rolAnterior = perfil.rol;
+      sesion._permisosPrev = JSON.stringify(perfil.permisos || {});
+      iniciarSincronizacion();
+      iniciarNotificaciones();
+      montarShell();
+      if (cambioRol) toast('Tus permisos fueron actualizados');
+    }
+    if (primera) { primera = false; navegar(); }
+    else actualizarCabecera();
+  }, (e) => {
+    toast(mensajeError(e), 'error');
+  });
+}
+
+function salirDeLaApp() {
+  detenerSincronizacion();
+  detenerNotificaciones();
+  cerrarTodosLosModales();
+  limpiarVista?.(); limpiarVista = null;
+  shellMontado = false; rolAnterior = null; sesion._permisosPrev = null;
+}
+
+export async function cerrarSesion() {
+  salirDeLaApp();
+  sesion.perfil = null;
+  await auth.salir();
+  location.hash = '';
+}
+
+// ---------- Estructura de la app ----------
+function montarShell() {
+  shellMontado = true;
+  const nav = [
+    ['inicio', 'inicio', 'Inicio'],
+    ['calendario', 'calendario', 'Calendario'],
+    ['vigilias', 'vigilia', 'Vigilias'],
+    ['oracion', 'oracion', 'Oración'],
+    ['perfil', 'perfil', 'Mi perfil']
+  ];
+  app.innerHTML = `
+    ${MODO === 'local' ? '<div class="aviso-modo">MODO DE PRUEBA · los datos quedan sólo en este dispositivo</div>' : ''}
+    <div class="shell">
+      <header class="barra">
+        <button class="btn-icono atras oculto" id="btn-atras" aria-label="Volver">${icono('izquierda')}</button>
+        <img class="logo" src="img/logo.svg" alt="">
+        <div class="titulo"><b id="titulo-barra">${esc(IGLESIA.nombre)}</b><small>${esc(IGLESIA.lema)}</small></div>
+        <button class="btn-icono" id="btn-notif" aria-label="Notificaciones" style="position:relative">${icono('campana')}<span class="punto oculto" id="punto-notif" style="top:6px;right:6px"></span></button>
+      </header>
+      <main id="vista"></main>
+    </div>
+    <div id="fab-root"></div>
+    <nav class="nav">${nav.map(([r, ic, t]) => `<a href="#/${r}" data-nav="${r}">${icono(ic)}<span>${t}</span></a>`).join('')}</nav>`;
+  $('#btn-notif').onclick = () => { location.hash = '#/notificaciones'; };
+  $('#btn-atras').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/inicio');
+  alCambiarHistorial(actualizarCabecera);
+  actualizarCabecera();
+}
+
+function actualizarCabecera() {
+  const p = $('#punto-notif'); if (p) p.classList.toggle('oculto', noLeidas() === 0);
+}
+
+window.addEventListener('hashchange', () => { if (shellMontado) navegar(); });
+
+function navegar() {
+  if (!shellMontado) return;
+  cerrarTodosLosModales();
+  const partes = (location.hash || '#/inicio').replace(/^#\/?/, '').split('/').filter(Boolean);
+  let nombre = partes[0] || 'inicio';
+  let ruta = RUTAS[nombre];
+  if (!ruta || (ruta.soloLider && !esLider())) { nombre = 'inicio'; ruta = RUTAS.inicio; if (location.hash !== '#/inicio') { location.replace('#/inicio'); return; } }
+  limpiarVista?.(); limpiarVista = null;
+  $$('.nav a').forEach(a => a.classList.toggle('activo', a.dataset.nav === ruta.nav));
+  const principal = ['inicio', 'calendario', 'vigilias', 'oracion', 'perfil'].includes(nombre) && partes.length === 1;
+  $('#btn-atras').classList.toggle('oculto', principal);
+  $('.barra .logo').classList.toggle('oculto', !principal);
+  $('#titulo-barra').textContent = ruta.titulo;
+  $('#fab-root').innerHTML = '';
+  const cont = $('#vista');
+  cont.className = 'contenido';
+  void cont.offsetWidth; // reinicia la animación
+  cont.innerHTML = '';
+  window.scrollTo(0, 0);
+  const ctx = {
+    el: cont,
+    params: partes.slice(1),
+    titulo: (t) => { $('#titulo-barra').textContent = t; },
+    fab: (ic, etiqueta, accion) => {
+      const r = $('#fab-root');
+      if (!ic) { r.innerHTML = ''; return; }
+      r.innerHTML = `<button class="fab" aria-label="${esc(etiqueta)}" title="${esc(etiqueta)}">${icono(ic)}</button>`;
+      $('.fab', r).onclick = accion;
+    }
+  };
+  try {
+    limpiarVista = ruta.vista(ctx) || null;
+  } catch (e) {
+    console.error(e);
+    cont.innerHTML = `<div class="tarjeta"><b>No se pudo abrir esta sección.</b><p class="texto-2">${esc(e.message)}</p></div>`;
+  }
+}
+
+// ---------- Service worker (web instalable) ----------
+function registrarSW() {
+  if (window.Capacitor?.isNativePlatform?.()) return;
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e));
+    navigator.serviceWorker.addEventListener?.('message', (e) => { if (e.data?.ruta) location.hash = e.data.ruta; });
+  }
+}
+
+// ---------- Integración con Android (APK) ----------
+function configurarNativo() {
+  const C = window.Capacitor;
+  if (!C?.isNativePlatform?.()) return;
+  const App = C.Plugins?.App;
+  App?.addListener?.('backButton', () => {
+    if (cerrarModalSuperior()) return;
+    const h = location.hash || '#/inicio';
+    if (h === '#/inicio' || h === '#/' || h === '') App.exitApp();
+    else history.back();
+  });
+  App?.addListener?.('appStateChange', ({ isActive }) => { if (isActive) programarRecordatorios(); });
+  try { C.Plugins?.SplashScreen?.hide?.(); } catch { }
+}

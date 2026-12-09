@@ -1,0 +1,140 @@
+rules_version = '2';
+// ==========================================================
+//  LA SÉPTIMA TROMPETA — Reglas de seguridad de Firestore
+//  Niveles: admin (control total), lider (según permisos), miembro.
+//  Nadie que no tenga cuenta APROBADA puede leer datos de la iglesia.
+// ==========================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logueado() { return request.auth != null; }
+    function yo() { return request.auth.uid; }
+    function rutaPerfil() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
+    function perfil() { return get(rutaPerfil()).data; }
+    function activo() { return logueado() && exists(rutaPerfil()) && perfil().estado == 'activo'; }
+    function admin() { return activo() && perfil().rol == 'admin'; }
+    function lider() { return activo() && (perfil().rol == 'admin' || perfil().rol == 'lider'); }
+    function puede(p) {
+      return activo() && (perfil().rol == 'admin' ||
+        (perfil().rol == 'lider' && perfil().get('permisos', {}).get(p, false) == true));
+    }
+    function nuevo() { return request.resource.data; }
+    function viejo() { return resource.data; }
+    function soloCambia(campos) { return nuevo().diff(viejo()).affectedKeys().hasOnly(campos); }
+    // Sólo agrega o quita el propio uid en el arreglo "orando"
+    function soloMiOracion() {
+      return soloCambia(['orando'])
+        && nuevo().orando.toSet().difference(viejo().get('orando', []).toSet()).hasOnly([yo()])
+        && viejo().get('orando', []).toSet().difference(nuevo().orando.toSet()).hasOnly([yo()]);
+    }
+
+    // ---------- Configuración del sistema ----------
+    // El primer usuario que se registra crea este documento y queda como administrador.
+    match /config/sistema {
+      allow read: if logueado();
+      allow create: if logueado() && nuevo().fundadorUid == yo();
+      allow update, delete: if false;
+    }
+
+    // ---------- Usuarios ----------
+    match /usuarios/{uid} {
+      allow read: if activo() || (logueado() && yo() == uid);
+      allow create: if logueado() && yo() == uid && (
+        // registro normal: queda pendiente y sin permisos
+        (nuevo().rol == 'miembro' && nuevo().estado == 'pendiente' && nuevo().permisos.size() == 0)
+        // fundador: el primer usuario, en la misma operación que crea config/sistema
+        || (nuevo().rol == 'admin' && nuevo().estado == 'activo'
+            && !exists(/databases/$(database)/documents/config/sistema)
+            && getAfter(/databases/$(database)/documents/config/sistema).data.fundadorUid == yo())
+      );
+      allow update: if admin()
+        || (logueado() && yo() == uid && soloCambia(['nombre', 'apellido', 'foto', 'tema']))
+        || (lider() && soloCambia(['ministerio', 'grupo']));
+      allow delete: if admin();
+    }
+
+    // ---------- Datos de contacto (protegidos) ----------
+    match /contactos/{uid} {
+      allow read: if (logueado() && yo() == uid) || lider() || (activo() && viejo().visible == true);
+      allow create, update: if (logueado() && yo() == uid) || admin();
+      allow delete: if admin();
+    }
+
+    // ---------- Ministerios y grupos ----------
+    match /ministerios/{id} {
+      allow read: if activo();
+      allow write: if admin();
+    }
+
+    // ---------- Reuniones, cultos y actividades ----------
+    match /eventos/{id} {
+      allow read: if activo();
+      allow create: if puede('eventos') && nuevo().creadoPor == yo();
+      allow update, delete: if admin() || (puede('eventos') && viejo().creadoPor == yo());
+    }
+    match /asistencias/{id} {
+      allow read: if lider() || (activo() && viejo().uid == yo());
+      allow create, update: if activo() && nuevo().uid == yo() && id == nuevo().eventoId + '_' + yo();
+      allow update: if puede('eventos') && soloCambia(['fecha']);
+      allow delete: if (activo() && viejo().uid == yo()) || puede('eventos');
+    }
+
+    // ---------- Vigilias, turnos e inscripciones ----------
+    match /vigilias/{id} {
+      allow read: if activo();
+      allow create: if puede('vigilias') && nuevo().creadoPor == yo();
+      allow update: if puede('vigilias');
+      allow delete: if admin() || (puede('vigilias') && (viejo().creadoPor == yo() || viejo().responsableId == yo()));
+    }
+    match /turnos/{id} {
+      allow read: if activo();
+      allow write: if puede('vigilias');
+    }
+    match /inscripciones/{id} {
+      allow read: if activo();
+      allow create: if activo() && id == nuevo().turnoId + '_' + nuevo().uid
+        && (nuevo().uid == yo() || puede('vigilias'));
+      allow update: if puede('vigilias') || (activo() && viejo().uid == yo() && soloCambia(['confirmado']));
+      allow delete: if puede('vigilias') || (activo() && viejo().uid == yo());
+    }
+
+    // ---------- Oración ----------
+    match /oracion/{id} {
+      allow read: if activo();
+      allow create: if activo() && nuevo().autorId == yo();
+      allow update: if (activo() && viejo().autorId == yo() && nuevo().autorId == yo())
+        || puede('oracion') || (activo() && soloMiOracion());
+      allow delete: if (activo() && viejo().autorId == yo()) || puede('oracion');
+    }
+    // Pedidos privados: sólo el autor y los pastores/líderes autorizados
+    match /oracion_privada/{id} {
+      allow read: if (activo() && viejo().autorId == yo()) || puede('oracion');
+      allow create: if activo() && nuevo().autorId == yo();
+      allow update: if (activo() && viejo().autorId == yo() && nuevo().autorId == yo()) || puede('oracion');
+      allow delete: if (activo() && viejo().autorId == yo()) || puede('oracion');
+    }
+
+    // ---------- Avisos ----------
+    match /avisos/{id} {
+      allow read: if activo();
+      allow create: if puede('avisos') && nuevo().autorId == yo();
+      allow update, delete: if admin() || (puede('avisos') && viejo().autorId == yo());
+    }
+
+    // ---------- Estudios bíblicos y versículos ----------
+    match /estudios/{id} {
+      allow read: if activo();
+      allow create: if puede('estudios') && nuevo().autorId == yo();
+      allow update, delete: if admin() || (puede('estudios') && viejo().autorId == yo());
+    }
+    match /versiculos/{fecha} {
+      allow read: if activo();
+      allow write: if puede('estudios');
+    }
+
+    // Todo lo demás, cerrado
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

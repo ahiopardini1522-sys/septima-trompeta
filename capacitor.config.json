@@ -1,0 +1,19 @@
+{
+  "appId": "com.septimatrompeta.app",
+  "appName": "La Séptima Trompeta",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#0A1A33",
+      "showSpinner": false
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_trompeta",
+      "iconColor": "#D4AF37"
+    }
+  }
+}
