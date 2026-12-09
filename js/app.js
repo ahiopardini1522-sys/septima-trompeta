@@ -96,7 +96,15 @@ async function alCambiarUsuario(u) {
     if (primera) { primera = false; navegar(); }
     else actualizarCabecera();
   }, (e) => {
-    toast(mensajeError(e), 'error');
+    salirDeLaApp();
+    app.innerHTML = `<div class="login"><div class="caja centro">
+      <h2>No se pudo abrir tu cuenta</h2>
+      <p class="texto-2">${esc(mensajeError(e))}</p>
+      ${e?.code === 'permission-denied' ? '<p class="texto-2" style="font-size:.85rem">Si sos el administrador: revisá que las reglas de Firestore estén publicadas (LEEME.md, paso 3.4).</p>' : ''}
+      <button class="btn oro bloque" id="reintentar">Reintentar</button>
+      <button class="btn sec bloque mt" id="salir-err">Cerrar sesión</button></div></div>`;
+    $('#reintentar').onclick = () => location.reload();
+    $('#salir-err').onclick = () => cerrarSesion();
   });
 }
 
