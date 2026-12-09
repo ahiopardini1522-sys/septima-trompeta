@@ -6,12 +6,12 @@
 //  los datos quedan sólo en este teléfono y NO se comparten.
 // ==========================================================
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyDiqikMF83AyiHegHwWdmaPiRM9WFwuttA",
+  authDomain: "septima-trompeta.firebaseapp.com",
+  projectId: "septima-trompeta",
+  storageBucket: "septima-trompeta.firebasestorage.app",
+  messagingSenderId: "535995617722",
+  appId: "1:535995617722:web:6b5ef2beb3078e35e98d83"
 };
 
 export const IGLESIA = {
