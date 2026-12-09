@@ -40,6 +40,8 @@ const ERRORES = {
   'auth/too-many-requests': 'Demasiados intentos. Esperá unos minutos y volvé a probar.',
   'auth/network-request-failed': 'No hay conexión a internet.',
   'auth/missing-email': 'Escribí tu correo electrónico.',
+  'auth/configuration-not-found': 'El inicio de sesión todavía no está activado en Firebase (Authentication → Correo electrónico/contraseña).',
+  'auth/operation-not-allowed': 'El registro con correo y contraseña no está activado en Firebase.',
   'permission-denied': 'No tenés permiso para hacer esto.',
   'unavailable': 'Sin conexión. Los cambios se guardarán cuando vuelva internet.',
   'not-found': 'El elemento ya no existe.'
