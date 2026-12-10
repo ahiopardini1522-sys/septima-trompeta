@@ -169,8 +169,9 @@ function navegar() {
   $$('.nav a').forEach(a => a.classList.toggle('activo', a.dataset.nav === ruta.nav));
   const principal = ['inicio', 'calendario', 'vigilias', 'oracion', 'perfil'].includes(nombre) && partes.length === 1;
   $('#btn-atras').classList.toggle('oculto', principal);
-  $('.barra .logo').classList.toggle('oculto', !principal);
-  $('#titulo-barra').textContent = ruta.titulo;
+  $('.barra .logo').classList.add('oculto');
+  $('.shell').classList.toggle('portada', nombre === 'inicio');
+  $('#titulo-barra').textContent = nombre === 'inicio' ? '' : ruta.titulo;
   $('#fab-root').innerHTML = '';
   const cont = $('#vista');
   cont.className = 'contenido';

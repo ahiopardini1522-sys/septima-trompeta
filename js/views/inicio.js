@@ -1,9 +1,20 @@
-// Pantalla principal
+// Pantalla principal — el cielo de la vigilia con el versículo del día
 import { datos, sesion, alCambiar, proximasActividades, proximaVigilia, esLider, actividadesDelDia, listo } from '../store.js';
-import { $, $$, esc, icono, fmtFecha, hoyISO, sumarDias, parseISO, DIAS_CORTOS, relativo, compartirTexto, vacio } from '../ui.js';
+import { $, $$, esc, icono, fmtFecha, hoyISO, sumarDias, parseISO, fechaHora, DIAS_CORTOS, relativo, compartirTexto, vacio } from '../ui.js';
 import { versiculoDelDia, AVISO_RVR } from '../versiculos.js';
 import { itemActividad, conectarActividades } from './comun.js';
 import { detalleAviso } from './avisos.js';
+
+function cuandoEmpieza(v) {
+  const ms = fechaHora(v.fecha, v.horaInicio) - new Date();
+  const fin = fechaHora(v.fechaFin || v.fecha, v.horaFin);
+  if (ms <= 0) return new Date() < fin ? 'En curso ahora' : 'Finalizada';
+  const h = Math.round(ms / 3600000);
+  if (v.fecha === hoyISO()) return h <= 1 ? 'Empieza en menos de una hora' : `Hoy, en ${h} horas`;
+  if (v.fecha === sumarDias(hoyISO(), 1)) return 'Mañana';
+  const d = Math.round((parseISO(v.fecha) - parseISO(hoyISO())) / 86400000);
+  return `En ${d} días`;
+}
 
 export default function vistaInicio(ctx) {
   const dibujar = () => {
@@ -13,85 +24,83 @@ export default function vistaInicio(ctx) {
     const hoy = hoyISO();
     const v = versiculoDelDia(datos.versiculos, hoy);
     const pv = proximaVigilia();
-    const prox = proximasActividades(4).filter(x => x._tipo !== 'vigilia' || x.id !== pv?.id).slice(0, 3);
+    const prox = proximasActividades(5).filter(x => !(x._tipo === 'vigilia' && x.id === pv?.id)).slice(0, 3);
     const avisos = datos.avisos.filter(a => a.importante || a.fijado).slice(0, 3);
     const avisosMostrar = avisos.length ? avisos : datos.avisos.slice(0, 2);
     const turnosPv = pv ? datos.turnos.filter(t => t.vigiliaId === pv.id && t.estado !== 'cancelado') : [];
-    const libres = turnosPv.filter(t => datos.inscripciones.filter(i => i.turnoId === t.id).length < (t.cupo || 1)).length;
+    const cupo = turnosPv.reduce((s, t) => s + (t.cupo || 1), 0);
+    const ocupados = turnosPv.reduce((s, t) => s + Math.min(datos.inscripciones.filter(i => i.turnoId === t.id).length, t.cupo || 1), 0);
+    const estoy = pv && datos.inscripciones.some(i => i.vigiliaId === pv.id && i.uid === sesion.usuario?.uid);
     const cargando = !listo('eventos') || !listo('vigilias');
 
-    // semana actual (lunes a domingo)
-    const d0 = parseISO(hoy); const offset = (d0.getDay() + 6) % 7;
-    const lunes = sumarDias(hoy, -offset);
+    const d0 = parseISO(hoy); const lunes = sumarDias(hoy, -((d0.getDay() + 6) % 7));
     const semana = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
 
     ctx.el.innerHTML = `
-      <section class="bienvenida">
-        <h1>${saludo}, ${esc(p.nombre)}</h1>
-        <p>${esc(fmtFecha(hoy))}. Que la paz de Cristo sea con vos.</p>
+      <section class="cielo">
+        <img class="sello" src="img/logo.svg" alt="La Séptima Trompeta">
+        <p class="saludo">${saludo},</p>
+        <h1 class="nombre-persona">${esc(p.nombre)}</h1>
+        <p class="fecha-hoy">${esc(fmtFecha(hoy))}</p>
+        <figure class="verso">
+          <blockquote>${esc(v.texto)}</blockquote>
+          <figcaption>${esc(v.cita)}</figcaption>
+          <div><button class="btn-icono" id="compartir-v" aria-label="Compartir el versículo">${icono('compartir')}</button></div>
+        </figure>
+        ${v.version === 'RVR1960' ? `<small class="derechos">${esc(AVISO_RVR)}</small>` : ''}
       </section>
 
-      <section class="versiculo">
-        <div class="etiqueta">Versículo del día</div>
-        <blockquote>«${esc(v.texto)}»</blockquote>
-        <div class="pie"><cite>${esc(v.cita)} · ${esc(v.version)}</cite>
-          <button class="btn-icono" id="compartir-v" aria-label="Compartir versículo">${icono('compartir')}</button></div>
-        ${v.version === 'RVR1960' ? `<small>${esc(AVISO_RVR)}</small>` : ''}
-      </section>
+      ${pv ? `<div class="vigilia-destacada" id="ir-vigilia" role="link" tabindex="0">
+          <div class="llama">${icono('vigilia')}</div>
+          <div><span class="cuando">${esc(cuandoEmpieza(pv))}</span>
+            <b>${esc(pv.titulo)}</b>
+            <span class="det">${esc(fmtFecha(pv.fecha, { corto: true }))}, de ${esc(pv.horaInicio)} a ${esc(pv.horaFin)} h${pv.lugar ? ', ' + esc(pv.lugar) : ''}</span></div>
+          <div class="pie">
+            ${turnosPv.length ? `<div class="progreso" aria-hidden="true"><i style="width:${cupo ? Math.round(ocupados * 100 / cupo) : 0}%"></i></div>
+              <small>${ocupados} de ${cupo} lugares</small>` : '<small>Turnos por publicar</small><span></span>'}
+            <span class="btn chico ${estoy ? 'sec' : 'oro'}">${estoy ? 'Ver mi turno' : 'Anotarme'}</span>
+          </div></div>`
+        : `<div class="vigilia-destacada" style="cursor:default"><div class="llama">${icono('vigilia')}</div>
+            <div><b>${cargando ? 'Cargando…' : 'Sin vigilias programadas'}</b><span class="det">${cargando ? '' : 'Cuando se organice una, vas a poder anotarte acá.'}</span></div></div>`}
 
-      <div class="accesos">
-        <a class="acceso" href="#/oracion" data-nuevo-pedido><span class="ic">${icono('oracion')}</span>Pedido de oración</a>
+      <nav class="accesos" aria-label="Accesos rápidos">
+        <a class="acceso" href="#/oracion/nuevo"><span class="ic">${icono('oracion')}</span>Pedir oración</a>
         <a class="acceso" href="#/reuniones"><span class="ic">${icono('iglesia')}</span>Reuniones</a>
         <a class="acceso" href="#/avisos"><span class="ic">${icono('megafono')}</span>Avisos</a>
         <a class="acceso" href="#/estudios"><span class="ic">${icono('libro')}</span>Estudios</a>
+        <a class="acceso" href="#/miembros"><span class="ic">${icono('personas')}</span>Miembros</a>
         <a class="acceso" href="#/vigilias"><span class="ic">${icono('vigilia')}</span>Vigilias</a>
         <a class="acceso" href="#/calendario"><span class="ic">${icono('calendario')}</span>Calendario</a>
-        <a class="acceso" href="#/miembros"><span class="ic">${icono('personas')}</span>Miembros</a>
-        ${esLider() ? `<a class="acceso" href="#/admin"><span class="ic">${icono('escudo')}</span>Administración</a>`
+        ${esLider() ? `<a class="acceso" href="#/admin"><span class="ic">${icono('escudo')}</span>Administrar</a>`
           : `<a class="acceso" href="#/perfil"><span class="ic">${icono('perfil')}</span>Mi perfil</a>`}
-      </div>
-
-      <div class="seccion-titulo"><h2>Próxima vigilia</h2><a href="#/vigilias">Ver todas</a></div>
-      ${pv ? `<div class="tarjeta pulsable" id="ir-vigilia" style="border-color:rgba(212,175,55,.5)">
-          <div style="display:flex;gap:12px;align-items:center">
-            <div class="acceso" style="padding:0;border:0;background:none"><span class="ic" style="width:52px;height:52px">${icono('vigilia')}</span></div>
-            <div style="flex:1;min-width:0"><b style="font-size:1.05rem">${esc(pv.titulo)}</b>
-              <div class="texto-2" style="font-size:.88rem">${esc(fmtFecha(pv.fecha))} · ${esc(pv.horaInicio)} a ${esc(pv.horaFin)} h</div>
-              <div class="texto-2" style="font-size:.88rem">${esc(pv.lugar || '')}</div></div>
-          </div>
-          <div class="acciones" style="justify-content:space-between;align-items:center">
-            <span class="insignia ${libres ? 'oro' : 'verde'}">${turnosPv.length ? (libres ? `${libres} turno${libres > 1 ? 's' : ''} con lugar` : 'Todos los turnos cubiertos') : 'Turnos sin publicar'}</span>
-            <span class="btn chico oro">Anotarme ${icono('derecha')}</span>
-          </div></div>`
-        : (cargando ? '<div class="cargando"></div>' : `<div class="tarjeta">${vacio('No hay vigilias programadas.', 'vigilia')}</div>`)}
+      </nav>
 
       <div class="seccion-titulo"><h2>Esta semana</h2><a href="#/calendario">Calendario</a></div>
       <div class="franja-semana">${semana.map(d => {
         const n = actividadesDelDia(d).length;
-        return `<button class="${d === hoy ? 'hoy' : ''}" data-dia="${d}"><small>${DIAS_CORTOS[parseISO(d).getDay()]}</small><b>${parseISO(d).getDate()}</b><span class="cal-puntos">${n ? '<i></i>' : ''}${n > 1 ? '<i></i>' : ''}</span></button>`;
+        return `<button class="${d === hoy ? 'hoy' : ''}" data-dia="${d}" aria-label="${esc(fmtFecha(d))}, ${n} actividades"><small>${DIAS_CORTOS[parseISO(d).getDay()]}</small><b>${parseISO(d).getDate()}</b><span class="cal-puntos">${n ? '<i></i>' : ''}${n > 1 ? '<i></i>' : ''}</span></button>`;
       }).join('')}</div>
 
       <div class="seccion-titulo"><h2>Próximas actividades</h2><a href="#/reuniones">Ver todas</a></div>
-      <div id="lista-prox">${prox.length ? prox.map(itemActividad).join('') : (cargando ? '<div class="cargando"></div>' : `<div class="tarjeta">${vacio('No hay actividades programadas.', 'calendario')}</div>`)}</div>
+      <div class="grupo" id="lista-prox">${prox.length ? prox.map(itemActividad).join('') : (cargando ? '<div class="cargando"></div>' : vacio('No hay actividades programadas.', 'calendario'))}</div>
 
-      <div class="seccion-titulo"><h2>Avisos importantes</h2><a href="#/avisos">Ver todos</a></div>
-      <div id="lista-avisos">${avisosMostrar.length ? avisosMostrar.map(a => `
+      <div class="seccion-titulo"><h2>Avisos</h2><a href="#/avisos">Ver todos</a></div>
+      <div class="grupo" id="lista-avisos">${avisosMostrar.length ? avisosMostrar.map(a => `
         <div class="item" data-aviso="${esc(a.id)}">
-          <div class="acceso" style="padding:0;border:0;background:none"><span class="ic">${icono(a.fijado ? 'fijar' : 'megafono')}</span></div>
+          <div class="acceso"><span class="ic" style="${a.importante ? 'color:var(--rojo)' : ''}">${icono(a.fijado ? 'fijar' : 'megafono')}</span></div>
           <div class="cuerpo"><b>${esc(a.titulo)}</b>
-            <div class="meta"><span>${esc(relativo(a.creado))}</span><span>${esc(a.autorNombre || '')}</span></div>
-            ${a.importante ? '<span class="insignia rojo" style="margin-top:4px">Importante</span>' : ''}
-          </div></div>`).join('') : `<div class="tarjeta">${vacio('No hay avisos por ahora.', 'megafono')}</div>`}</div>
-      <p class="centro texto-2" style="margin-top:24px;font-family:var(--serif);font-style:italic">Unidos en la fe, firmes en Cristo</p>
+            <div class="meta"><span>${esc(relativo(a.creado))}</span>${a.importante ? '<span class="insignia rojo">Importante</span>' : ''}</div>
+          </div></div>`).join('') : vacio('No hay avisos por ahora.', 'megafono')}</div>
+
+      <p class="firma-pie">Unidos en la fe, firmes en Cristo</p>
     `;
-    $('#compartir-v', ctx.el).onclick = () => compartirTexto(`«${v.texto}»\n— ${v.cita} (${v.version})\n\nLa Séptima Trompeta`);
-    const iv = $('#ir-vigilia', ctx.el); if (iv) iv.onclick = () => { location.hash = '#/vigilias/' + pv.id; };
+    $('#compartir-v', ctx.el).onclick = () => compartirTexto(`«${v.texto}»\n${v.cita} (${v.version})\n\nLa Séptima Trompeta`);
+    const iv = $('#ir-vigilia', ctx.el);
+    if (iv) { const ir = () => { location.hash = '#/vigilias/' + pv.id; }; iv.onclick = ir; iv.onkeydown = (e) => { if (e.key === 'Enter') ir(); }; }
     $$('[data-dia]', ctx.el).forEach(b => b.onclick = () => { location.hash = '#/calendario/' + b.dataset.dia; });
-    $('[data-nuevo-pedido]', ctx.el).onclick = (e) => { e.preventDefault(); location.hash = '#/oracion/nuevo'; };
     $$('[data-aviso]', ctx.el).forEach(el => el.onclick = () => detalleAviso(el.dataset.aviso));
     conectarActividades($('#lista-prox', ctx.el));
   };
   dibujar();
-  const off = alCambiar(['eventos', 'vigilias', 'turnos', 'inscripciones', 'avisos', 'versiculos', 'asistencias'], dibujar);
-  return off;
+  return alCambiar(['eventos', 'vigilias', 'turnos', 'inscripciones', 'avisos', 'versiculos', 'asistencias'], dibujar);
 }

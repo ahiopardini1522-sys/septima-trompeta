@@ -14,7 +14,7 @@ export default function vistaMiembros(ctx) {
   ctx.el.innerHTML = `
     <div class="buscador">${icono('buscar')}<input class="entrada" id="q" type="search" placeholder="Buscar hermano por nombre o función…" autocomplete="off"></div>
     <div class="chips" id="chips"></div>
-    <div id="lista"></div>`;
+    <div id="lista" class="grupo"></div>`;
   $('#q', ctx.el).addEventListener('input', (e) => { texto = e.target.value; lista(); });
   const chips = () => {
     const ms = datos.ministerios.slice().sort((a, b) => (a.tipo + a.nombre).localeCompare(b.tipo + b.nombre));

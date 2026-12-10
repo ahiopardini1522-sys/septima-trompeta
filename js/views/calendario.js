@@ -69,7 +69,7 @@ export default function vistaCalendario(ctx) {
       <div class="tarjeta" style="padding:10px">${cuerpo}</div>
       <div class="acciones" style="justify-content:center;margin-top:-4px;margin-bottom:6px"><button class="btn sec chico" id="ir-hoy">Hoy</button></div>
       ${modo === 'mes' ? `<div class="seccion-titulo"><h2>${esc(fmtFecha(sel).replace(/^./, c => c.toUpperCase()))}</h2></div>
-      <div id="lista-dia">${delDia.length ? delDia.map(itemActividad).join('') : `<div class="tarjeta">${vacio('No hay actividades este día.', 'calendario')}</div>`}</div>` : ''}
+      <div id="lista-dia" class="grupo">${delDia.length ? delDia.map(itemActividad).join('') : `<div class="tarjeta">${vacio('No hay actividades este día.', 'calendario')}</div>`}</div>` : ''}
       <p class="texto-2 centro" style="font-size:.8rem"><span class="cal-puntos" style="display:inline-flex;vertical-align:middle"><i></i></span> Reuniones y cultos &nbsp; <span class="cal-puntos" style="display:inline-flex;vertical-align:middle"><i class="v"></i></span> Vigilias</p>`;
 
     $$('[data-modo]', ctx.el).forEach(b => b.onclick = () => { modo = modoGuardado = b.dataset.modo; cursor = sel; dibujar(); });

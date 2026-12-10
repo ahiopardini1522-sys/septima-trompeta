@@ -22,7 +22,7 @@ export default function vistaEstudios(ctx) {
   ctx.el.innerHTML = `
     <div class="buscador">${icono('buscar')}<input class="entrada" id="q" type="search" placeholder="Buscar por título, tema, cita o autor…" autocomplete="off"></div>
     <div class="chips" id="chips"></div>
-    <div id="lista"><div class="cargando"></div></div>`;
+    <div id="lista" class="grupo"><div class="cargando"></div></div>`;
   const q = $('#q', ctx.el);
   q.addEventListener('input', () => { texto = q.value; dibujarLista(); });
   const dibujarChips = () => {

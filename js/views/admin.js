@@ -70,7 +70,7 @@ export default function vistaAdmin(ctx) {
           <div class="acciones"><button class="btn chico oro" data-ok="${esc(u.id)}">${icono('check')} Aprobar</button><button class="btn chico sec" data-no="${esc(u.id)}">Rechazar</button></div></div>`).join('')}` : ''}
       <h3>Todos los usuarios</h3>
       <div class="buscador">${icono('buscar')}<input class="entrada" id="qu" type="search" placeholder="Buscar…" value="${esc(busqueda)}"></div>
-      <div id="lu"></div>`;
+      <div id="lu" class="grupo"></div>`;
     const lista = () => {
       const t = busqueda.toLowerCase();
       const l = datos.usuarios.filter(u => u.estado !== 'pendiente' && (!t || `${nombreCompleto(u)} ${email(u.id)}`.toLowerCase().includes(t)))
