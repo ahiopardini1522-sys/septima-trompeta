@@ -1,7 +1,7 @@
 // Organización de vigilias y turnos de oración
 import { db, mensajeError } from '../data.js';
 import { datos, uid, puede, esAdmin, miNombre, nombreCompleto, usuarioPorId, alCambiar, listo } from '../store.js';
-import { $, $$, esc, icono, modal, formulario, confirmar, toast, fmtFecha, cajaFecha, hoyISO, sumarDias, fechaHora, localDT, parseDT, fmtDT, compartirTexto, vacio } from '../ui.js';
+import { $, $$, esc, icono, modal, formulario, confirmar, toast, fmtFecha, cajaFecha, hoyISO, sumarDias, fechaHora, localDT, parseDT, fmtDT, compartirTexto, vacio, agendarEnCalendario } from '../ui.js';
 import { opcionesMiembros } from './comun.js';
 import { notificar } from '../notificaciones.js';
 
@@ -157,6 +157,7 @@ function detalleVigilia(ctx, id) {
         ${v.descripcion ? `<div class="separador"></div><p class="pre" style="margin:0">${esc(v.descripcion)}</p>` : ''}
         ${misIns.length ? `<div class="separador"></div><b>Tus turnos:</b> ${misIns.map(i => { const t = datos.turnos.find(t => t.id === i.turnoId); return t ? `<span class="insignia verde">${fmtDT(t.inicio)}–${fmtDT(t.fin)}${i.confirmado ? ' ✓' : ''}</span>` : ''; }).join(' ')}` : ''}
         <div class="acciones">
+          ${!cancelada && !terminada ? `<button class="btn sec chico" data-x="agendar">${icono('calendario')} Agendar</button>` : ''}
           <button class="btn sec chico" data-x="compartir">${icono('compartir')} Compartir cronograma</button>
           ${puedeEditarVigilia(v) ? `<button class="btn sec chico" data-x="editar">${icono('editar')} Editar</button>
             <button class="btn sec chico" data-x="${cancelada ? 'reactivar' : 'cancelar'}">${cancelada ? 'Reactivar' : 'Cancelar vigilia'}</button>
@@ -172,6 +173,11 @@ function detalleVigilia(ctx, id) {
     `;
     const acc = (x, f) => $$(`[data-x="${x}"]`, ctx.el).forEach(b => b.onclick = f);
     acc('compartir', () => compartirTexto(textoCronograma(v)));
+    acc('agendar', () => {
+      const mio = misIns[0] && datos.turnos.find(t => t.id === misIns[0].turnoId);
+      if (mio) agendarEnCalendario({ titulo: 'Mi turno de oración: ' + v.titulo, fecha: mio.inicio.slice(0, 10), horaInicio: fmtDT(mio.inicio), fechaFin: mio.fin.slice(0, 10), horaFin: fmtDT(mio.fin), lugar: v.lugar, descripcion: v.descripcion });
+      else agendarEnCalendario({ ...v });
+    });
     acc('editar', () => formularioVigilia(v));
     acc('cancelar', async () => {
       if (!await confirmar('¿Cancelar la vigilia? Los hermanos verán que fue cancelada.', { ok: 'Sí, cancelar', peligro: true })) return;

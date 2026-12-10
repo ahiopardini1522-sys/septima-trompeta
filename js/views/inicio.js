@@ -8,22 +8,32 @@ import { detalleAviso } from './avisos.js';
 function cuandoEmpieza(v) {
   const ms = fechaHora(v.fecha, v.horaInicio) - new Date();
   const fin = fechaHora(v.fechaFin || v.fecha, v.horaFin);
-  if (ms <= 0) return new Date() < fin ? 'En curso ahora' : 'Finalizada';
-  const h = Math.round(ms / 3600000);
-  if (v.fecha === hoyISO()) return h <= 1 ? 'Empieza en menos de una hora' : `Hoy, en ${h} horas`;
-  if (v.fecha === sumarDias(hoyISO(), 1)) return 'Mañana';
+  if (ms <= 0) return new Date() < fin ? `En curso ahora, hasta las ${v.horaFin} h` : 'Finalizada';
+  if (ms < 86400000) {
+    const hs = Math.floor(ms / 3600000), mins = Math.floor((ms % 3600000) / 60000);
+    return 'Empieza en ' + (hs ? `${hs} h${mins ? ` ${mins} min` : ""}` : `${Math.max(1, mins)} min`);
+  }
+  if (v.fecha === sumarDias(hoyISO(), 1)) return `Mañana a las ${v.horaInicio} h`;
   const d = Math.round((parseISO(v.fecha) - parseISO(hoyISO())) / 86400000);
   return `En ${d} días`;
 }
 
+// La portada acompaña el momento del día: amanecer, día, atardecer o noche
+function momentoDelDia(h) { return h >= 5 && h < 10 ? 'amanecer' : h >= 10 && h < 17 ? 'dia' : h >= 17 && h < 20 ? 'atardecer' : 'noche'; }
+
 export default function vistaInicio(ctx) {
+  let pvActual = null;
+  const reloj = setInterval(() => {
+    const c = document.getElementById('cuenta');
+    if (c && pvActual) c.textContent = cuandoEmpieza(pvActual);
+  }, 30000);
   const dibujar = () => {
     const p = sesion.perfil;
     const h = new Date().getHours();
     const saludo = h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
     const hoy = hoyISO();
     const v = versiculoDelDia(datos.versiculos, hoy);
-    const pv = proximaVigilia();
+    const pv = proximaVigilia(); pvActual = pv;
     const prox = proximasActividades(5).filter(x => !(x._tipo === 'vigilia' && x.id === pv?.id)).slice(0, 3);
     const avisos = datos.avisos.filter(a => a.importante || a.fijado).slice(0, 3);
     const avisosMostrar = avisos.length ? avisos : datos.avisos.slice(0, 2);
@@ -37,7 +47,7 @@ export default function vistaInicio(ctx) {
     const semana = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
 
     ctx.el.innerHTML = `
-      <section class="cielo">
+      <section class="cielo ${momentoDelDia(h)}">
         <img class="sello" src="img/logo.svg" alt="La Séptima Trompeta">
         <p class="saludo">${saludo},</p>
         <h1 class="nombre-persona">${esc(p.nombre)}</h1>
@@ -52,7 +62,7 @@ export default function vistaInicio(ctx) {
 
       ${pv ? `<div class="vigilia-destacada" id="ir-vigilia" role="link" tabindex="0">
           <div class="llama">${icono('vigilia')}</div>
-          <div><span class="cuando">${esc(cuandoEmpieza(pv))}</span>
+          <div><span class="cuando" id="cuenta">${esc(cuandoEmpieza(pv))}</span>
             <b>${esc(pv.titulo)}</b>
             <span class="det">${esc(fmtFecha(pv.fecha, { corto: true }))}, de ${esc(pv.horaInicio)} a ${esc(pv.horaFin)} h${pv.lugar ? ', ' + esc(pv.lugar) : ''}</span></div>
           <div class="pie">
@@ -102,5 +112,6 @@ export default function vistaInicio(ctx) {
     conectarActividades($('#lista-prox', ctx.el));
   };
   dibujar();
-  return alCambiar(['eventos', 'vigilias', 'turnos', 'inscripciones', 'avisos', 'versiculos', 'asistencias'], dibujar);
+  const off = alCambiar(['eventos', 'vigilias', 'turnos', 'inscripciones', 'avisos', 'versiculos', 'asistencias'], dibujar);
+  return () => { off(); clearInterval(reloj); };
 }

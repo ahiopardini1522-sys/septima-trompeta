@@ -1,5 +1,5 @@
 // Service worker: permite abrir la app sin conexión y mostrar notificaciones
-const VERSION = 'st-v2.0.0';
+const VERSION = 'st-v2.1.0';
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './img/logo.svg', './fonts/Cardo-Regular.woff', './fonts/Cardo-Italic.woff', './fonts/Cardo-Bold.woff', './fonts/DMSans.woff', './img/icon-192.png', './img/icon-512.png',

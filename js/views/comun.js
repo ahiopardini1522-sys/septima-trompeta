@@ -1,7 +1,7 @@
 // Piezas compartidas: actividades (reuniones/cultos), asistencia, listas
 import { db, mensajeError } from '../data.js';
 import { datos, sesion, uid, puede, esAdmin, esLider, miNombre, nombreCompleto, usuarioPorId, alCambiar, listo } from '../store.js';
-import { $, $$, esc, icono, modal, formulario, confirmar, toast, fmtFecha, cajaFecha, hoyISO, compartirTexto } from '../ui.js';
+import { $, $$, esc, icono, modal, formulario, confirmar, toast, fmtFecha, cajaFecha, hoyISO, compartirTexto, agendarEnCalendario } from '../ui.js';
 import { notificar } from '../notificaciones.js';
 
 export const TIPOS_EVENTO = [
@@ -131,6 +131,7 @@ export function detalleEvento(id) {
         ${cuenta('si').length ? `<div class="personas">${cuenta('si').map(a => `<span class="persona"><span class="avatar chico">${esc((a.nombre || '?')[0])}</span>${esc(a.nombre)}</span>`).join('')}</div>` : ''}
       </div>` : ''}
       <div class="acciones">
+        ${!cancel && !pasada ? `<button class="btn sec chico" data-x="agendar">${icono('calendario')} Agendar en mi calendario</button>` : ''}
         <button class="btn sec chico" data-x="compartir">${icono('compartir')} Compartir</button>
         ${puedeEditarEvento(e) ? `<button class="btn sec chico" data-x="editar">${icono('editar')} Editar</button>
           ${cancel ? `<button class="btn sec chico" data-x="reactivar">Reactivar</button>` : `<button class="btn sec chico" data-x="cancelar">Cancelar actividad</button>`}
@@ -139,6 +140,7 @@ export function detalleEvento(id) {
     $$('#asist button', m.el).forEach(b => b.onclick = () => confirmarAsistencia(e, b.dataset.a));
     const acc = (x, f) => { const b = $(`[data-x="${x}"]`, m.el); if (b) b.onclick = f; };
     acc('compartir', () => compartirTexto(`${e.titulo}\n${fmtFecha(e.fecha)} · ${e.horaInicio} h\n${e.lugar || ''}\n\nLa Séptima Trompeta — Unidos en la fe, firmes en Cristo`));
+    acc('agendar', () => agendarEnCalendario(e));
     acc('editar', () => formularioEvento(e));
     acc('cancelar', async () => {
       if (!await confirmar('¿Cancelar esta actividad? Los hermanos verán que fue cancelada.', { ok: 'Sí, cancelar', peligro: true })) return;

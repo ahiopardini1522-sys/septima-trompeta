@@ -250,10 +250,43 @@ export function comprimirImagen(archivo, lado = 256, calidad = 0.75) {
   });
 }
 
-export async function compartirTexto(texto, titulo = 'La Séptima Trompeta') {
-  try {
-    if (navigator.share) { await navigator.share({ title: titulo, text: texto }); return; }
-  } catch (e) { if (e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(texto); toast('Copiado al portapapeles'); }
-  catch { toast('No se pudo compartir', 'error'); }
+export function abrirExterno(url) {
+  const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+async function copiar(texto) {
+  try { await navigator.clipboard.writeText(texto); return true; }
+  catch {
+    const t = document.createElement('textarea'); t.value = texto; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } t.remove(); return ok;
+  }
+}
+
+export function compartirTexto(texto, titulo = 'Compartir') {
+  const m = modal({
+    titulo,
+    cuerpo: `<div class="tarjeta" style="max-height:30vh;overflow:auto"><p class="pre" style="margin:0;font-size:.92rem">${esc(texto)}</p></div>
+      <div class="menu-lista">
+        <button data-c="wa"><span style="color:#25D366;display:inline-flex">${iconoWhatsApp}</span> Enviar por WhatsApp</button>
+        ${navigator.share ? `<button data-c="otras">${icono('compartir')} Otras aplicaciones</button>` : ''}
+        <button data-c="copiar">${icono('copiar')} Copiar texto</button>
+      </div>`
+  });
+  $('[data-c="wa"]', m.el).onclick = () => { abrirExterno('https://wa.me/?text=' + encodeURIComponent(texto)); m.cerrar(); };
+  const o = $('[data-c="otras"]', m.el);
+  if (o) o.onclick = async () => { try { await navigator.share({ text: texto }); m.cerrar(); } catch { } };
+  $('[data-c="copiar"]', m.el).onclick = async () => { toast(await copiar(texto) ? 'Texto copiado' : 'No se pudo copiar', 'ok'); m.cerrar(); };
+}
+
+const iconoWhatsApp = '<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3z"/></svg>';
+
+// Abre Google Calendar (app o web) con la actividad ya cargada
+export function agendarEnCalendario({ titulo, fecha, horaInicio, fechaFin, horaFin, lugar, descripcion }) {
+  const f = (iso, h) => iso.replace(/-/g, '') + 'T' + (h || '00:00').replace(':', '') + '00';
+  let fin = horaFin ? f(fechaFin || fecha, horaFin) : null;
+  if (!fin) { const d = fechaHora(fecha, horaInicio); d.setHours(d.getHours() + 2); fin = f(isoDe(d), `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`); }
+  if (horaFin && !fechaFin && horaFin <= horaInicio) fin = f(sumarDias(fecha, 1), horaFin);
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: titulo, dates: `${f(fecha, horaInicio)}/${fin}`, location: lugar || '', details: (descripcion ? descripcion + '\n\n' : '') + 'La Séptima Trompeta', ctz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Argentina/Buenos_Aires' });
+  abrirExterno('https://calendar.google.com/calendar/render?' + p.toString());
 }
