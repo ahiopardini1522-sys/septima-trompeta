@@ -84,7 +84,7 @@ let cancelar = [];
 let marcas = {};
 function leerMarcas() {
   try { marcas = JSON.parse(localStorage.getItem(kVisto())) || null; } catch { marcas = null; }
-  if (!marcas) { const ahora = Date.now(); marcas = { avisos: ahora, eventos: ahora, vigilias: ahora, inscripciones: ahora }; guardarMarcas(); }
+  if (!marcas) { const ahora = Date.now(); marcas = { avisos: ahora, eventos: ahora, vigilias: ahora, inscripciones: ahora, ayunos: ahora }; guardarMarcas(); }
 }
 const guardarMarcas = () => localStorage.setItem(kVisto(), JSON.stringify(marcas));
 
@@ -110,6 +110,10 @@ function revisar(clave) {
       if (c > desde) notificar('Nueva vigilia: ' + x.titulo, `${fmtFecha(x.fecha)} desde las ${x.horaInicio} h. ¡Anotate en un turno!`, { ruta: '#/vigilias/' + x.id });
       else if (a > desde && a > c) notificar((x.estado === 'cancelada' ? 'Vigilia cancelada: ' : 'Cambio en la vigilia: ') + x.titulo, `${fmtFecha(x.fecha)} · ${x.horaInicio} h`, { ruta: '#/vigilias/' + x.id });
     }
+    if (clave === 'ayunos' && pref.actividades) {
+      if (c > desde) notificar('Nuevo ayuno: ' + x.titulo, `Desde el ${fmtFecha(x.fechaInicio)} a las ${x.horaInicio} h. ¿Te unís?`, { ruta: '#/ayunos/' + x.id });
+      else if (a > desde && a > c) notificar((x.estado === 'cancelado' ? 'Ayuno cancelado: ' : 'Cambio en el ayuno: ') + x.titulo, `${fmtFecha(x.fechaInicio)} · ${x.horaInicio} h`, { ruta: '#/ayunos/' + x.id });
+    }
     if (clave === 'inscripciones' && c > desde && esLider()) {
       const v = datos.vigilias.find(v => v.id === x.vigiliaId);
       if (v && (v.responsableId === yo || v.creadoPor === yo)) notificar('Nueva inscripción en la vigilia', `${x.nombre} se anotó en un turno de «${v.titulo}».`, { ruta: '#/vigilias/' + v.id });
@@ -121,9 +125,10 @@ function revisar(clave) {
 export function iniciarNotificaciones() {
   detenerNotificaciones();
   leerMarcas();
-  ['avisos', 'eventos', 'vigilias', 'inscripciones'].forEach(k => cancelar.push(alCambiar(k, () => revisar(k))));
+  if (marcas.ayunos == null) { marcas.ayunos = Date.now(); guardarMarcas(); }
+  ['avisos', 'eventos', 'vigilias', 'inscripciones', 'ayunos'].forEach(k => cancelar.push(alCambiar(k, () => revisar(k))));
   let t = null;
-  cancelar.push(alCambiar(['eventos', 'vigilias', 'turnos', 'inscripciones', 'asistencias'], () => {
+  cancelar.push(alCambiar(['eventos', 'vigilias', 'turnos', 'inscripciones', 'asistencias', 'ayunos', 'ayunantes'], () => {
     clearTimeout(t); t = setTimeout(programarRecordatorios, 1500);
   }));
   if (esNativo() && LN()) {
@@ -170,6 +175,14 @@ export function recordatoriosPendientes() {
     const v = datos.vigilias.find(v => v.id === t.vigiliaId);
     if (!v || v.estado === 'cancelada') continue;
     add('tn' + t.id + t.inicio, 'Tu turno de oración', `${v.titulo}: de ${fmtDT(t.inicio)} a ${fmtDT(t.fin)} h`, parseDT(t.inicio), '#/vigilias/' + v.id);
+  }
+  // Ayunos a los que me uní: aviso al comenzar y al terminar
+  const misAyunos = new Set(datos.ayunantes.filter(x => x.uid === yo).map(x => x.ayunoId));
+  for (const a of datos.ayunos) {
+    if (!misAyunos.has(a.id) || a.estado === 'cancelado') continue;
+    add('ay-ini' + a.id + a.fechaInicio + a.horaInicio, 'Comienza el ayuno: ' + a.titulo, `Desde las ${a.horaInicio} h. Que el Señor te fortalezca.`, fechaHora(a.fechaInicio, a.horaInicio), '#/ayunos/' + a.id);
+    const fin = fechaHora(a.fechaFin, a.horaFin); const at = fin.getTime() + min; // se avisa justo al terminar
+    if (at - min > ahora) add('ay-fin' + a.id + a.fechaFin + a.horaFin, 'Termina el ayuno: ' + a.titulo, `A las ${a.horaFin} h. ¡Gloria a Dios por tu entrega!`, new Date(at), '#/ayunos/' + a.id);
   }
   return out.sort((a, b) => a.at - b.at).slice(0, 60);
 }

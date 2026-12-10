@@ -14,6 +14,7 @@ Todo es **gratis**: Firebase (plan Spark, sin tarjeta) para la base de datos y l
 | Inicio | Saludo personalizado, versículo del día, próxima vigilia, semana, próximas actividades, avisos importantes, accesos rápidos |
 | Calendario | Vista mensual y semanal con todas las actividades y vigilias; detalle de cada una |
 | Vigilias | Crear vigilias, generar turnos automáticamente, asignar responsables, cupo por turno, anotarse, confirmar asistencia, registrar hermanos, editar/cancelar/eliminar turnos, compartir cronograma |
+| Ayunos | Convocar ayunos de uno o varios días (total, parcial, de Daniel, sólo líquidos o libre), con horario, motivos de oración, versículo y cierre. Los hermanos se unen eligiendo su modalidad (pueden ayunar en privado sin mostrar su nombre) y marcan cada día cumplido. Recordatorios al comenzar y al terminar |
 | Reuniones y cultos | Cultos, oración, estudios, líderes, encuentros especiales, campañas, jóvenes. Fecha, horario, lugar, descripción, responsable. Confirmación de asistencia (sí / tal vez / no) |
 | Oración | Pedidos, testimonios, «Oraré por esto», marcar respondido (con testimonio), publicación anónima y **pedidos privados** que sólo ven pastores/líderes autorizados |
 | Avisos | Avisos generales, cambios de horario, anuncios, nuevas actividades, comunicados pastorales. Importantes y fijados |
@@ -141,6 +142,8 @@ Para usar la app desde cualquier navegador y poder «Agregar a pantalla de inici
 - Quitar a alguien con la ✕ junto a su nombre.
 - **Compartir cronograma** por WhatsApp.
 
+**Ayunos**: *Vigilias → Ayunos → +* (o *Calendario → + → Ayuno*). Poné nombre, tipo, días, horario, motivos de oración (uno por renglón), un versículo y, si hay, el culto de cierre. Para que un líder pueda convocar ayunos, marcale el permiso «Convocar ayunos». En *Administración → Asistencia* ves cuántos hermanos se unieron y cuántos días cumplieron.
+
 **Reuniones y cultos**: *Calendario → +* o *Reuniones → +*. Para ver quién confirma: abrí la actividad (sección Confirmaciones) o *Administración → Asistencia*.
 
 **Avisos**: *Avisos → +*. Marcá «IMPORTANTE» para destacarlo y notificar a todos. «Fijar» lo deja arriba.
@@ -152,6 +155,8 @@ Para usar la app desde cualquier navegador y poder «Agregar a pantalla de inici
 **Estudios bíblicos**: *Estudios → +*. Para PDF o videos, subilos a Google Drive o YouTube y pegá el enlace.
 
 ---
+
+> **Cada vez que se agregan funciones nuevas que guardan datos (como los Ayunos), hay que volver a copiar `firestore.rules` y publicarlo en Firestore → Reglas.** Si no, esa sección muestra «No tenés permiso».
 
 ## 8. Notificaciones: cómo funcionan
 

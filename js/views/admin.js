@@ -4,6 +4,7 @@ import { datos, uid, esAdmin, esLider, puede, nombreCompleto, ROLES, PERMISOS, a
 import { $, $$, esc, icono, modal, formulario, confirmar, toast, avatar, vacio, fmtFecha, hoyISO, relativo, renderCampos, leerFormulario } from '../ui.js';
 import { formularioEvento, nombreTipo, detalleEvento } from './comun.js';
 import { formularioVigilia } from './vigilias.js';
+import { formularioAyuno } from './ayunos.js';
 import { formularioAviso } from './avisos.js';
 import { formularioEstudio } from './estudios.js';
 import { nombreMinisterio, opcionesMinisterios } from './miembros.js';
@@ -48,6 +49,7 @@ export default function vistaAdmin(ctx) {
       <div class="menu-lista">
         ${puede('eventos') ? `<button data-q="evento">${icono('iglesia')} Crear reunión o culto<span class="flecha">${icono('derecha')}</span></button>` : ''}
         ${puede('vigilias') ? `<button data-q="vigilia">${icono('vigilia')} Organizar una vigilia<span class="flecha">${icono('derecha')}</span></button>` : ''}
+        ${puede('ayunos') ? `<button data-q="ayuno">${icono('ayuno')} Convocar un ayuno<span class="flecha">${icono('derecha')}</span></button>` : ''}
         ${puede('avisos') ? `<button data-q="aviso">${icono('megafono')} Publicar un aviso<span class="flecha">${icono('derecha')}</span></button>` : ''}
         ${puede('estudios') ? `<button data-q="estudio">${icono('libro')} Publicar un estudio bíblico<span class="flecha">${icono('derecha')}</span></button>` : ''}
         <a href="#/vigilias">${icono('reloj')} Administrar turnos de vigilias<span class="flecha">${icono('derecha')}</span></a>
@@ -57,7 +59,7 @@ export default function vistaAdmin(ctx) {
       </div>
       ${!esAdmin() ? '<p class="texto-2" style="font-size:.85rem">Como pastor/líder ves las opciones que el administrador te habilitó.</p>' : ''}`;
     const ip = $('#ir-pend', el); if (ip) ip.onclick = () => { actual = 'usuarios'; dibujar(); };
-    $$('[data-q]', el).forEach(b => b.onclick = () => ({ evento: () => formularioEvento(), vigilia: () => formularioVigilia(), aviso: () => formularioAviso(), estudio: () => formularioEstudio() })[b.dataset.q]());
+    $$('[data-q]', el).forEach(b => b.onclick = () => ({ evento: () => formularioEvento(), vigilia: () => formularioVigilia(), ayuno: () => formularioAyuno(), aviso: () => formularioAviso(), estudio: () => formularioEstudio() })[b.dataset.q]());
   }
 
   function usuarios(el) {
@@ -126,6 +128,11 @@ export default function vistaAdmin(ctx) {
         const conf = ins.filter(i => i.confirmado).length;
         return `<a class="item" href="#/vigilias/${esc(v.id)}" style="text-decoration:none;color:inherit"><div class="cuerpo"><b>${esc(v.titulo)}</b><div class="meta"><span>${esc(fmtFecha(v.fecha, { corto: true }))}</span><span>${ins.length} anotados</span><span>${conf} confirmados</span></div></div>${icono('derecha', 'width="18" height="18"')}</a>`;
       }).join('') : `<div class="tarjeta">${vacio('No hay vigilias próximas.', 'vigilia')}</div>`}
+      <h3>Ayunos</h3>
+      ${datos.ayunos.filter(a => a.fechaFin >= hoy).length ? datos.ayunos.filter(a => a.fechaFin >= hoy).map(a => {
+        const xs = datos.ayunantes.filter(x => x.ayunoId === a.id);
+        return `<a class="item" href="#/ayunos/${esc(a.id)}" style="text-decoration:none;color:inherit"><div class="cuerpo"><b>${esc(a.titulo)}</b><div class="meta"><span>${esc(fmtFecha(a.fechaInicio, { corto: true }))}</span><span>${xs.length} unidos</span><span>${xs.reduce((s, x) => s + (x.dias || []).length, 0)} días cumplidos</span></div></div>${icono('derecha', 'width="18" height="18"')}</a>`;
+      }).join('') : `<div class="tarjeta">${vacio('No hay ayunos convocados.', 'ayuno')}</div>`}
       <h3>Actividades anteriores (últimos 45 días)</h3>${tabla(pas)}`;
     $$('[data-ev]', el).forEach(r => r.onclick = () => detalleEvento(r.dataset.ev));
   }
@@ -160,7 +167,7 @@ export default function vistaAdmin(ctx) {
 
   dibujar();
   if (ctx.params[0] === 'usuarios' && ctx.params[1] && esAdmin()) setTimeout(() => editarUsuario(ctx.params[1]), 60);
-  return alCambiar(['usuarios', 'ministerios', 'eventos', 'vigilias', 'asistencias', 'inscripciones', 'versiculos', 'contactos', 'oracion', 'oracion_privada'], () => {
+  return alCambiar(['ayunos', 'ayunantes', 'usuarios', 'ministerios', 'eventos', 'vigilias', 'asistencias', 'inscripciones', 'versiculos', 'contactos', 'oracion', 'oracion_privada'], () => {
     // no redibujar mientras se escribe en el buscador
     if (document.activeElement?.id === 'qu') return;
     dibujar();

@@ -12,6 +12,7 @@ export const ROLES = { admin: 'Administrador', lider: 'Pastor / Líder', miembro
 export const PERMISOS = {
   eventos: 'Organizar reuniones y cultos',
   vigilias: 'Organizar vigilias y turnos',
+  ayunos: 'Convocar ayunos',
   avisos: 'Publicar avisos y comunicados',
   oracion: 'Ver y gestionar pedidos de oración privados',
   estudios: 'Publicar estudios bíblicos y versículos'
@@ -26,7 +27,7 @@ export const miNombre = () => nombreCompleto(sesion.perfil);
 
 // ---------- Datos sincronizados ----------
 export const datos = {
-  eventos: [], vigilias: [], turnos: [], inscripciones: [], avisos: [],
+  eventos: [], vigilias: [], turnos: [], ayunos: [], ayunantes: [], inscripciones: [], avisos: [],
   oracion: [], oracion_privada: [], asistencias: [], ministerios: [],
   usuarios: [], contactos: [], versiculos: []
 };
@@ -60,6 +61,8 @@ export function iniciarSincronizacion() {
   escuchar('vigilias', 'vigilias', { where: [['fecha', '>=', desde]], orderBy: ['fecha', 'asc'] });
   escuchar('turnos', 'turnos', { where: [['fecha', '>=', desde]], orderBy: ['fecha', 'asc'] });
   escuchar('inscripciones', 'inscripciones', { where: [['fecha', '>=', desde]], orderBy: ['fecha', 'asc'] });
+  escuchar('ayunos', 'ayunos', { where: [['fechaFin', '>=', desde]], orderBy: ['fechaFin', 'asc'] });
+  escuchar('ayunantes', 'ayunantes', { where: [['fecha', '>=', desde]], orderBy: ['fecha', 'asc'] });
   escuchar('avisos', 'avisos', { orderBy: ['creado', 'desc'], limit: 60 });
   escuchar('oracion', 'oracion', { orderBy: ['creado', 'desc'], limit: 150 });
   escuchar('ministerios', 'ministerios', {});
@@ -86,7 +89,15 @@ export function actividadesDelDia(iso) {
     .map(e => ({ ...e, _tipo: 'evento' }));
   const vg = datos.vigilias.filter(v => v.fecha === iso && v.estado !== 'cancelada')
     .map(v => ({ ...v, _tipo: 'vigilia' }));
-  return [...ev, ...vg].sort((a, b) => (a.horaInicio || '').localeCompare(b.horaInicio || ''));
+  const ay = datos.ayunos.filter(a => a.estado !== 'cancelado' && a.fechaInicio <= iso && a.fechaFin >= iso)
+    .map(a => ({ ...a, fecha: a.fechaInicio, _tipo: 'ayuno', horaInicio: iso === a.fechaInicio ? a.horaInicio : '00:00' }));
+  return [...ay, ...ev, ...vg].sort((a, b) => (a.horaInicio || '').localeCompare(b.horaInicio || ''));
+}
+
+export function ayunosVigentes() {
+  const hoy = hoyISO();
+  return datos.ayunos.filter(a => a.estado !== 'cancelado' && a.fechaFin >= hoy && a.fechaInicio <= sumarDias(hoy, 7))
+    .sort((a, b) => (a.fechaInicio + a.horaInicio).localeCompare(b.fechaInicio + b.horaInicio));
 }
 
 export function proximasActividades(limite = 5) {

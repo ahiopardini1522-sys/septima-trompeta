@@ -22,7 +22,29 @@ export function opcionesMiembros(vacio = 'Sin asignar') {
   return [['', vacio], ...act.map(u => [u.id, nombreCompleto(u) + (u.funcion ? ` (${u.funcion})` : '')])];
 }
 
+export function itemAyuno(a) {
+  const unido = datos.ayunantes.some(x => x.ayunoId === a.id && x.uid === uid());
+  const n = datos.ayunantes.filter(x => x.ayunoId === a.id).length;
+  const varios = a.fechaFin !== a.fechaInicio;
+  return `<div class="item" data-abrir="ayuno" data-id="${esc(a.id)}">
+    ${cajaFecha(a.fechaInicio)}
+    <div class="cuerpo">
+      <b>${esc(a.titulo)}</b>
+      <div class="meta">
+        <span>${icono('reloj')}${varios ? `hasta el ${esc(fmtFecha(a.fechaFin, { corto: true }))}` : `${esc(a.horaInicio)}–${esc(a.horaFin)} h`}</span>
+        <span>${icono('personas')}${n} unido${n === 1 ? '' : 's'}</span>
+      </div>
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+        <span class="insignia" style="background:color-mix(in srgb,#8A5CC2 16%,transparent);color:#8A5CC2">Ayuno</span>
+        ${a.estado === 'cancelado' ? '<span class="insignia rojo">Cancelado</span>' : ''}
+        ${unido ? '<span class="insignia verde">Me uní</span>' : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
 export function itemActividad(x) {
+  if (x._tipo === 'ayuno') return itemAyuno(x);
   const esV = x._tipo === 'vigilia';
   const cancel = x.estado === 'cancelado' || x.estado === 'cancelada';
   const resp = x.responsableNombre || '';
@@ -48,6 +70,7 @@ export function itemActividad(x) {
 export function conectarActividades(raiz) {
   $$('[data-abrir]', raiz).forEach(el => el.addEventListener('click', () => {
     if (el.dataset.abrir === 'vigilia') location.hash = '#/vigilias/' + el.dataset.id;
+    else if (el.dataset.abrir === 'ayuno') location.hash = '#/ayunos/' + el.dataset.id;
     else detalleEvento(el.dataset.id);
   }));
 }

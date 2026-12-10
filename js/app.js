@@ -12,6 +12,7 @@ import { pantallaLogin, pantallaPendiente, pantallaCompletarPerfil } from './vie
 import vInicio from './views/inicio.js';
 import vCalendario from './views/calendario.js';
 import vVigilias from './views/vigilias.js';
+import vAyunos from './views/ayunos.js';
 import vOracion from './views/oracion.js';
 import vPerfil from './views/perfil.js';
 import vReuniones from './views/reuniones.js';
@@ -25,6 +26,7 @@ const RUTAS = {
   inicio: { vista: vInicio, titulo: IGLESIA.nombre, nav: 'inicio' },
   calendario: { vista: vCalendario, titulo: 'Calendario', nav: 'calendario' },
   vigilias: { vista: vVigilias, titulo: 'Vigilias', nav: 'vigilias' },
+  ayunos: { vista: vAyunos, titulo: 'Ayunos', nav: 'vigilias' },
   oracion: { vista: vOracion, titulo: 'Oración', nav: 'oracion' },
   perfil: { vista: vPerfil, titulo: 'Mi perfil', nav: 'perfil' },
   reuniones: { vista: vReuniones, titulo: 'Reuniones y cultos', nav: 'calendario' },

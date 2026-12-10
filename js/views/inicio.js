@@ -1,5 +1,6 @@
 // Pantalla principal — el cielo de la vigilia con el versículo del día
-import { datos, sesion, alCambiar, proximasActividades, proximaVigilia, esLider, actividadesDelDia, listo } from '../store.js';
+import { datos, sesion, alCambiar, proximasActividades, proximaVigilia, esLider, actividadesDelDia, listo, ayunosVigentes } from '../store.js';
+import { estadoAyuno, nombreTipoAyuno } from './ayunos.js';
 import { $, $$, esc, icono, fmtFecha, hoyISO, sumarDias, parseISO, fechaHora, DIAS_CORTOS, relativo, compartirTexto, vacio } from '../ui.js';
 import { versiculoDelDia, AVISO_RVR } from '../versiculos.js';
 import { itemActividad, conectarActividades } from './comun.js';
@@ -73,6 +74,17 @@ export default function vistaInicio(ctx) {
         : `<div class="vigilia-destacada" style="cursor:default"><div class="llama">${icono('vigilia')}</div>
             <div><b>${cargando ? 'Cargando…' : 'Sin vigilias programadas'}</b><span class="det">${cargando ? '' : 'Cuando se organice una, vas a poder anotarte acá.'}</span></div></div>`}
 
+      ${ayunosVigentes().slice(0, 2).map(a => {
+        const est = estadoAyuno(a); const unido = datos.ayunantes.some(x => x.ayunoId === a.id && x.uid === sesion.usuario?.uid);
+        const n = datos.ayunantes.filter(x => x.ayunoId === a.id).length;
+        return `<a class="item" href="#/ayunos/${esc(a.id)}" style="text-decoration:none;color:inherit;margin:0 4px 18px">
+          <div class="acceso"><span class="ic" style="color:#8A5CC2">${icono('ayuno')}</span></div>
+          <div class="cuerpo"><span style="font-size:.8rem;font-weight:700;color:${est.clave === 'curso' ? 'var(--verde)' : 'var(--acento)'}">${esc(est.texto)}</span>
+            <b>${esc(a.titulo)}</b>
+            <div class="meta"><span>${esc(nombreTipoAyuno(a.tipo).replace(/ \(.*\)$/, ''))}</span><span>${n} unido${n === 1 ? '' : 's'}</span></div></div>
+          <span class="btn chico ${unido ? 'sec' : 'oro'}">${unido ? 'Ver' : 'Unirme'}</span></a>`;
+      }).join('')}
+
       <nav class="accesos" aria-label="Accesos rápidos">
         <a class="acceso" href="#/oracion/nuevo"><span class="ic">${icono('oracion')}</span>Pedir oración</a>
         <a class="acceso" href="#/reuniones"><span class="ic">${icono('iglesia')}</span>Reuniones</a>
@@ -80,7 +92,7 @@ export default function vistaInicio(ctx) {
         <a class="acceso" href="#/estudios"><span class="ic">${icono('libro')}</span>Estudios</a>
         <a class="acceso" href="#/miembros"><span class="ic">${icono('personas')}</span>Miembros</a>
         <a class="acceso" href="#/vigilias"><span class="ic">${icono('vigilia')}</span>Vigilias</a>
-        <a class="acceso" href="#/calendario"><span class="ic">${icono('calendario')}</span>Calendario</a>
+        <a class="acceso" href="#/ayunos"><span class="ic">${icono('ayuno')}</span>Ayunos</a>
         ${esLider() ? `<a class="acceso" href="#/admin"><span class="ic">${icono('escudo')}</span>Administrar</a>`
           : `<a class="acceso" href="#/perfil"><span class="ic">${icono('perfil')}</span>Mi perfil</a>`}
       </nav>
@@ -112,6 +124,6 @@ export default function vistaInicio(ctx) {
     conectarActividades($('#lista-prox', ctx.el));
   };
   dibujar();
-  const off = alCambiar(['eventos', 'vigilias', 'turnos', 'inscripciones', 'avisos', 'versiculos', 'asistencias'], dibujar);
+  const off = alCambiar(['eventos', 'vigilias', 'turnos', 'inscripciones', 'avisos', 'versiculos', 'asistencias', 'ayunos', 'ayunantes'], dibujar);
   return () => { off(); clearInterval(reloj); };
 }

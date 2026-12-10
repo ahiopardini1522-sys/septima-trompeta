@@ -100,6 +100,8 @@ export default function vistaVigilias(ctx) {
     const lista = verPasadas ? pasadas : futuras;
     ctx.el.innerHTML = `
       <div class="pestanas"><button data-p="0" class="${!verPasadas ? 'activo' : ''}">Próximas</button><button data-p="1" class="${verPasadas ? 'activo' : ''}">Anteriores</button></div>
+      <a class="item" href="#/ayunos" style="text-decoration:none;color:inherit"><div class="acceso"><span class="ic" style="color:#8A5CC2">${icono('ayuno')}</span></div>
+        <div class="cuerpo"><b>Ayunos</b><div class="meta"><span>${datos.ayunos.filter(a => a.fechaFin >= hoy && a.estado !== 'cancelado').length} convocados</span></div></div>${icono('derecha', 'width="18" height="18"')}</a>
       ${!listo('vigilias') ? '<div class="cargando"></div>' : lista.length ? lista.map(tarjetaVigilia).join('') :
         `<div class="tarjeta">${vacio(verPasadas ? 'No hay vigilias anteriores recientes.' : 'No hay vigilias programadas.' + (puede('vigilias') ? ' Tocá + para crear una.' : ''), 'vigilia')}</div>`}`;
     $$('[data-p]', ctx.el).forEach(b => b.onclick = () => { verPasadas = b.dataset.p === '1'; dibujar(); });

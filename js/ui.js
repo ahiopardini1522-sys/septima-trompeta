@@ -10,6 +10,7 @@ export function esc(s) {
 
 // ---------- Íconos (trazos simples, estilo lineal) ----------
 const P = {
+  ayuno: '<path d="M12 2v6M9.5 4.5h5"/><ellipse cx="12" cy="15.5" rx="9" ry="4.5"/><ellipse cx="12" cy="15.5" rx="4.5" ry="2"/>',
   inicio: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
   calendario: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
   vigilia: '<path d="M12 2.5c1.8 2.2 2.6 3.8 2.6 5.2a2.6 2.6 0 0 1-5.2 0c0-1.4.8-3 2.6-5.2z"/><rect x="8.5" y="11" width="7" height="10.5" rx="1.2"/><path d="M6 21.5h12"/>',

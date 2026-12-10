@@ -98,6 +98,21 @@ service cloud.firestore {
       allow delete: if puede('vigilias') || (activo() && viejo().uid == yo());
     }
 
+    // ---------- Ayunos ----------
+    match /ayunos/{id} {
+      allow read: if activo();
+      allow create: if puede('ayunos') && nuevo().creadoPor == yo();
+      allow update: if puede('ayunos');
+      allow delete: if admin() || (puede('ayunos') && (viejo().creadoPor == yo() || viejo().responsableId == yo()));
+    }
+    match /ayunantes/{id} {
+      allow read: if activo();
+      allow create: if activo() && nuevo().uid == yo() && id == nuevo().ayunoId + '_' + yo();
+      allow update: if (activo() && viejo().uid == yo() && soloCambia(['dias', 'modalidad', 'oculto', 'nombre']))
+        || (puede('ayunos') && soloCambia(['fecha']));
+      allow delete: if (activo() && viejo().uid == yo()) || puede('ayunos');
+    }
+
     // ---------- Oración ----------
     match /oracion/{id} {
       allow read: if activo();

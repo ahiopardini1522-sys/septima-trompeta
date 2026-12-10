@@ -484,3 +484,5 @@ html[data-theme="dark"] .vigilia-destacada { background: var(--sup-2); }
     linear-gradient(180deg, #0C1838 0%, #283466 58%, #6B4A6E 100%);
 }
 .cielo.amanecer .derechos, .cielo.atardecer .derechos { color: #CFC6DC; }
+
+.cal-puntos i.a { background: #9A6FD0; }

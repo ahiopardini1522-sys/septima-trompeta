@@ -1,12 +1,12 @@
 // Service worker: permite abrir la app sin conexión y mostrar notificaciones
-const VERSION = 'st-v2.1.0';
+const VERSION = 'st-v2.2.0';
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './img/logo.svg', './fonts/Cardo-Regular.woff', './fonts/Cardo-Italic.woff', './fonts/Cardo-Bold.woff', './fonts/DMSans.woff', './img/icon-192.png', './img/icon-512.png',
   './js/app.js', './js/config.js', './js/data.js', './js/ui.js', './js/store.js', './js/tema.js',
   './js/versiculos.js', './js/notificaciones.js',
   './js/views/login.js', './js/views/comun.js', './js/views/inicio.js', './js/views/calendario.js',
-  './js/views/vigilias.js', './js/views/oracion.js', './js/views/perfil.js', './js/views/reuniones.js',
+  './js/views/vigilias.js', './js/views/ayunos.js', './js/views/oracion.js', './js/views/perfil.js', './js/views/reuniones.js',
   './js/views/avisos.js', './js/views/estudios.js', './js/views/miembros.js', './js/views/admin.js',
   './js/views/notificaciones.js'
 ];
