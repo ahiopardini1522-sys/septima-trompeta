@@ -182,7 +182,7 @@ function detalleAyuno(ctx, id) {
       catch (er) { toast(mensajeError(er), 'error'); }
     });
     acc('agendar', () => agendarEnCalendario({ titulo: 'Ayuno: ' + a.titulo, fecha: a.fechaInicio, horaInicio: a.horaInicio, fechaFin: a.fechaFin, horaFin: a.horaFin, lugar: a.cierre || '', descripcion: [nombreTipoAyuno(a.tipo), a.motivos].filter(Boolean).join('\n\n') }));
-    acc('compartir', () => compartirTexto(`🙏 ${a.titulo}\n${nombreTipoAyuno(a.tipo)}\n${dias.length > 1 ? `Del ${fmtFecha(a.fechaInicio)} al ${fmtFecha(a.fechaFin)}` : fmtFecha(a.fechaInicio)}, de ${a.horaInicio} a ${a.horaFin} h${motivos.length ? '\n\nMotivos:\n' + motivos.map(m => '• ' + m).join('\n') : ''}${a.versiculo ? '\n\n' + a.versiculo : ''}${a.cierre ? '\n\n' + a.cierre : ''}\n\nLa Séptima Trompeta`));
+    acc('compartir', () => compartirTexto(`🙏 ${a.titulo}\n${nombreTipoAyuno(a.tipo)}\n${dias.length > 1 ? `Del ${fmtFecha(a.fechaInicio)} al ${fmtFecha(a.fechaFin)}` : fmtFecha(a.fechaInicio)}, de ${a.horaInicio} a ${a.horaFin} h${motivos.length ? '\n\nMotivos:\n' + motivos.map(m => '• ' + m).join('\n') : ''}${a.versiculo ? '\n\n' + a.versiculo : ''}${a.cierre ? '\n\n' + a.cierre : ''}\n\nLa Séptima Trompeta`, 'Compartir ayuno', { etiqueta: 'Ayuno congregacional', titulo: a.titulo, cuerpo: `${dias.length > 1 ? `Del ${fmtFecha(a.fechaInicio, { corto: true })} al ${fmtFecha(a.fechaFin, { corto: true })}` : fmtFecha(a.fechaInicio)}\nDe ${a.horaInicio} a ${a.horaFin} h\n${nombreTipoAyuno(a.tipo).replace(/ \(.*\)$/, '')}`, pie: 'Unite en oración' }));
     acc('editar', () => formularioAyuno(a));
     acc('cancelar', async () => {
       if (!await confirmar('¿Cancelar este ayuno? Los hermanos verán que fue cancelado.', { ok: 'Sí, cancelar', peligro: true })) return;

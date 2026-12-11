@@ -174,7 +174,7 @@ function detalleVigilia(ctx, id) {
         ts.map(t => tarjetaTurno(v, t, gestiona, cancelada || terminada)).join('')}
     `;
     const acc = (x, f) => $$(`[data-x="${x}"]`, ctx.el).forEach(b => b.onclick = f);
-    acc('compartir', () => compartirTexto(textoCronograma(v)));
+    acc('compartir', () => compartirTexto(textoCronograma(v), 'Compartir vigilia', { etiqueta: 'Vigilia', titulo: v.titulo, cuerpo: `${fmtFecha(v.fecha).replace(/^./, c => c.toUpperCase())}\nDe ${v.horaInicio} a ${v.horaFin} h\n${v.lugar || ''}`, pie: 'Velad y orad (Mateo 26:41)' }));
     acc('agendar', () => {
       const mio = misIns[0] && datos.turnos.find(t => t.id === misIns[0].turnoId);
       if (mio) agendarEnCalendario({ titulo: 'Mi turno de oración: ' + v.titulo, fecha: mio.inicio.slice(0, 10), horaInicio: fmtDT(mio.inicio), fechaFin: mio.fin.slice(0, 10), horaFin: fmtDT(mio.fin), lugar: v.lugar, descripcion: v.descripcion });

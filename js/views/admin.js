@@ -8,6 +8,7 @@ import { formularioAyuno } from './ayunos.js';
 import { formularioAviso } from './avisos.js';
 import { formularioEstudio } from './estudios.js';
 import { nombreMinisterio, opcionesMinisterios } from './miembros.js';
+import { hermanosAusentes } from './asistencia.js';
 
 export default function vistaAdmin(ctx) {
   const pestanas = [
@@ -42,7 +43,9 @@ export default function vistaAdmin(ctx) {
         <div class="estadistica"><b>${prox}</b><span>Próximas actividades</span></div>
         <div class="estadistica"><b>${vig}</b><span>Vigilias programadas</span></div>
         <div class="estadistica"><b>${pedidos}</b><span>Pedidos de oración activos</span></div>
-        ${puede('oracion') ? `<div class="estadistica"><b>${priv}</b><span>Pedidos privados activos</span></div>` : ''}
+        ${puede('oracion') ? `<div class="estadistica"><b>${priv}</b><span>Pedidos privados activos</span></div>
+          <div class="estadistica"><b>${datos.solicitudes.filter(s => s.estado === 'pendiente').length}</b><span>Pedidos de visita o cita</span></div>` : ''}
+        <div class="estadistica"><b>${datos.servicios.filter(s => s.estado === 'cambio' && s.fecha >= hoy).length}</b><span>Servidores que pidieron cambio</span></div>
       </div>
       ${pend && esAdmin() ? `<div class="tarjeta pulsable" id="ir-pend" style="border-color:var(--dorado)"><b>${pend} cuenta${pend > 1 ? 's' : ''} esperando aprobación</b><p class="texto-2" style="margin:0">Tocá para revisarlas.</p></div>` : ''}
       <h3>Acciones rápidas</h3>
@@ -52,6 +55,11 @@ export default function vistaAdmin(ctx) {
         ${puede('ayunos') ? `<button data-q="ayuno">${icono('ayuno')} Convocar un ayuno<span class="flecha">${icono('derecha')}</span></button>` : ''}
         ${puede('avisos') ? `<button data-q="aviso">${icono('megafono')} Publicar un aviso<span class="flecha">${icono('derecha')}</span></button>` : ''}
         ${puede('estudios') ? `<button data-q="estudio">${icono('libro')} Publicar un estudio bíblico<span class="flecha">${icono('derecha')}</span></button>` : ''}
+        ${puede('oracion') ? `<a href="#/visitas">${icono('personas')} Visitas y nuevos creyentes<span class="flecha">${icono('derecha')}</span></a>
+        <a href="#/citas">${icono('usuario')} Pedidos de visita o cita<span class="flecha">${icono('derecha')}</span></a>` : ''}
+        <a href="#/servicios">${icono('lista')} Servidores del culto<span class="flecha">${icono('derecha')}</span></a>
+        <a href="#/ofrendas">${icono('corazon')} Datos para ofrendar<span class="flecha">${icono('derecha')}</span></a>
+        <a href="#/proyector">${icono('auto')} Modo proyector<span class="flecha">${icono('derecha')}</span></a>
         <a href="#/vigilias">${icono('reloj')} Administrar turnos de vigilias<span class="flecha">${icono('derecha')}</span></a>
         <a href="#/oracion">${icono('oracion')} Gestionar pedidos de oración<span class="flecha">${icono('derecha')}</span></a>
         <a href="#/estudios">${icono('libro')} Administrar estudios bíblicos<span class="flecha">${icono('derecha')}</span></a>
@@ -128,6 +136,14 @@ export default function vistaAdmin(ctx) {
         const conf = ins.filter(i => i.confirmado).length;
         return `<a class="item" href="#/vigilias/${esc(v.id)}" style="text-decoration:none;color:inherit"><div class="cuerpo"><b>${esc(v.titulo)}</b><div class="meta"><span>${esc(fmtFecha(v.fecha, { corto: true }))}</span><span>${ins.length} anotados</span><span>${conf} confirmados</span></div></div>${icono('derecha', 'width="18" height="18"')}</a>`;
       }).join('') : `<div class="tarjeta">${vacio('No hay vigilias próximas.', 'vigilia')}</div>`}
+      <h3>Hermanos que no vienen hace 3 semanas</h3>
+      ${(() => { const { tomadas, lista } = hermanosAusentes(3);
+        if (!tomadas) return `<div class="tarjeta"><p class="texto-2" style="margin:0">Todavía no se tomó asistencia con código. Abrí una actividad el día que se hace y tocá «Mostrar código».</p></div>`;
+        return lista.length ? `<p class="texto-2" style="font-size:.85rem">Según ${tomadas} actividad${tomadas > 1 ? 'es' : ''} con asistencia tomada.</p><div class="grupo">${lista.map(({ u, ultima }) => `<div class="item" style="cursor:default">${avatar(u)}<div class="cuerpo"><b>${esc(nombreCompleto(u))}</b><div class="meta"><span>${ultima ? 'Última vez: ' + esc(fmtFecha(ultima, { corto: true })) : 'Sin asistencias registradas'}</span></div></div></div>`).join('')}</div>`
+          : `<div class="tarjeta">${vacio('¡Todos vinieron en las últimas 3 semanas!', 'personas')}</div>`; })()}
+      <h3>Presentes por actividad</h3>
+      ${(() => { const evs = datos.eventos.filter(e => datos.presencias.some(p => p.eventoId === e.id)).sort((a, b) => b.fecha.localeCompare(a.fecha));
+        return evs.length ? `<div class="tarjeta" style="padding:6px 10px"><table class="tabla"><thead><tr><th>Actividad</th><th>Presentes</th></tr></thead><tbody>${evs.map(e => `<tr data-ev="${esc(e.id)}" style="cursor:pointer"><td><b>${esc(e.titulo)}</b><br><small class="texto-2">${esc(fmtFecha(e.fecha, { corto: true }))}</small></td><td class="centro"><span class="insignia verde">${datos.presencias.filter(p => p.eventoId === e.id).length}</span></td></tr>`).join('')}</tbody></table></div>` : ''; })()}
       <h3>Ayunos</h3>
       ${datos.ayunos.filter(a => a.fechaFin >= hoy).length ? datos.ayunos.filter(a => a.fechaFin >= hoy).map(a => {
         const xs = datos.ayunantes.filter(x => x.ayunoId === a.id);
@@ -167,7 +183,7 @@ export default function vistaAdmin(ctx) {
 
   dibujar();
   if (ctx.params[0] === 'usuarios' && ctx.params[1] && esAdmin()) setTimeout(() => editarUsuario(ctx.params[1]), 60);
-  return alCambiar(['ayunos', 'ayunantes', 'usuarios', 'ministerios', 'eventos', 'vigilias', 'asistencias', 'inscripciones', 'versiculos', 'contactos', 'oracion', 'oracion_privada'], () => {
+  return alCambiar(['presencias', 'solicitudes', 'servicios', 'ayunos', 'ayunantes', 'usuarios', 'ministerios', 'eventos', 'vigilias', 'asistencias', 'inscripciones', 'versiculos', 'contactos', 'oracion', 'oracion_privada'], () => {
     // no redibujar mientras se escribe en el buscador
     if (document.activeElement?.id === 'qu') return;
     dibujar();

@@ -5,7 +5,7 @@
 //  - Recordatorios (vigilias, reuniones, mis turnos): se programan
 //    en el teléfono y suenan aunque la app esté cerrada (APK).
 // ==========================================================
-import { datos, sesion, uid, alCambiar, listo, esLider } from './store.js';
+import { datos, sesion, uid, alCambiar, listo, esLider, puede } from './store.js';
 import { fechaHora, parseDT, fmtFecha, fmtDT, hoyISO } from './ui.js';
 
 const esNativo = () => !!window.Capacitor?.isNativePlatform?.();
@@ -84,7 +84,7 @@ let cancelar = [];
 let marcas = {};
 function leerMarcas() {
   try { marcas = JSON.parse(localStorage.getItem(kVisto())) || null; } catch { marcas = null; }
-  if (!marcas) { const ahora = Date.now(); marcas = { avisos: ahora, eventos: ahora, vigilias: ahora, inscripciones: ahora, ayunos: ahora }; guardarMarcas(); }
+  if (!marcas) { const ahora = Date.now(); marcas = { avisos: ahora, eventos: ahora, vigilias: ahora, inscripciones: ahora, ayunos: ahora, solicitudes: ahora, servicios: ahora }; guardarMarcas(); }
 }
 const guardarMarcas = () => localStorage.setItem(kVisto(), JSON.stringify(marcas));
 
@@ -98,7 +98,7 @@ function revisar(clave) {
   for (const x of lista) {
     const c = x.creado || 0, a = x.actualizado || 0;
     max = Math.max(max, c, a);
-    if (x.autorId === yo || x.creadoPor === yo || x.uid === yo || x.registradoPor === yo) continue;
+    if (clave !== 'solicitudes' && clave !== 'servicios' && (x.autorId === yo || x.creadoPor === yo || x.uid === yo || x.registradoPor === yo)) continue;
     if (clave === 'avisos' && c > desde && pref.avisos) {
       notificar((x.importante ? '📣 Aviso importante: ' : 'Nuevo aviso: ') + x.titulo, (x.cuerpo || '').slice(0, 140), { ruta: '#/avisos' });
     }
@@ -110,6 +110,11 @@ function revisar(clave) {
       if (c > desde) notificar('Nueva vigilia: ' + x.titulo, `${fmtFecha(x.fecha)} desde las ${x.horaInicio} h. ¡Anotate en un turno!`, { ruta: '#/vigilias/' + x.id });
       else if (a > desde && a > c) notificar((x.estado === 'cancelada' ? 'Vigilia cancelada: ' : 'Cambio en la vigilia: ') + x.titulo, `${fmtFecha(x.fecha)} · ${x.horaInicio} h`, { ruta: '#/vigilias/' + x.id });
     }
+    if (clave === 'solicitudes') {
+      if (c > desde && x.uid !== yo && puede('oracion')) notificar('Pedido de visita o cita', `${x.nombre} pidió: ${x.tipo === 'visita' ? 'una visita' : 'hablar con un pastor'}`, { ruta: '#/citas' });
+      if (x.uid === yo && a > desde && a > c && x.estado !== 'pendiente') notificar('Respuesta del pastor', x.respuesta || (x.estado === 'agendada' ? 'Tu pedido fue agendado.' : 'Tu pedido fue atendido.'), { ruta: '#/citas' });
+    }
+    if (clave === 'servicios' && c > desde && x.uid === yo) notificar('Te asignaron un servicio', `${x.rol} en «${x.eventoTitulo}», ${fmtFecha(x.fecha, { corto: true })} a las ${x.hora} h. Confirmá si podés.`, { ruta: '#/servicios' });
     if (clave === 'ayunos' && pref.actividades) {
       if (c > desde) notificar('Nuevo ayuno: ' + x.titulo, `Desde el ${fmtFecha(x.fechaInicio)} a las ${x.horaInicio} h. ¿Te unís?`, { ruta: '#/ayunos/' + x.id });
       else if (a > desde && a > c) notificar((x.estado === 'cancelado' ? 'Ayuno cancelado: ' : 'Cambio en el ayuno: ') + x.titulo, `${fmtFecha(x.fechaInicio)} · ${x.horaInicio} h`, { ruta: '#/ayunos/' + x.id });
@@ -125,10 +130,10 @@ function revisar(clave) {
 export function iniciarNotificaciones() {
   detenerNotificaciones();
   leerMarcas();
-  if (marcas.ayunos == null) { marcas.ayunos = Date.now(); guardarMarcas(); }
-  ['avisos', 'eventos', 'vigilias', 'inscripciones', 'ayunos'].forEach(k => cancelar.push(alCambiar(k, () => revisar(k))));
+  ['ayunos', 'solicitudes', 'servicios'].forEach(k => { if (marcas[k] == null) { marcas[k] = Date.now(); guardarMarcas(); } });
+  ['avisos', 'eventos', 'vigilias', 'inscripciones', 'ayunos', 'solicitudes', 'servicios'].forEach(k => cancelar.push(alCambiar(k, () => revisar(k))));
   let t = null;
-  cancelar.push(alCambiar(['eventos', 'vigilias', 'turnos', 'inscripciones', 'asistencias', 'ayunos', 'ayunantes'], () => {
+  cancelar.push(alCambiar(['eventos', 'vigilias', 'turnos', 'inscripciones', 'asistencias', 'ayunos', 'ayunantes', 'cadena', 'servicios'], () => {
     clearTimeout(t); t = setTimeout(programarRecordatorios, 1500);
   }));
   if (esNativo() && LN()) {
@@ -175,6 +180,21 @@ export function recordatoriosPendientes() {
     const v = datos.vigilias.find(v => v.id === t.vigiliaId);
     if (!v || v.estado === 'cancelada') continue;
     add('tn' + t.id + t.inicio, 'Tu turno de oración', `${v.titulo}: de ${fmtDT(t.inicio)} a ${fmtDT(t.fin)} h`, parseDT(t.inicio), '#/vigilias/' + v.id);
+  }
+  // Mis servicios en el culto
+  for (const s of datos.servicios) {
+    if (s.uid !== yo || s.estado === 'cambio' || s.fecha < hoyISO()) continue;
+    add('sv' + s.id + s.fecha + s.hora, 'Hoy servís: ' + s.rol, `${s.eventoTitulo} a las ${s.hora} h`, fechaHora(s.fecha, s.hora), '#/servicios');
+  }
+  // Mi hora en la cadena de oración (próximas 4 semanas)
+  for (const c of datos.cadena.filter(c => c.uid === yo)) {
+    for (let k = 0; k < 28; k++) {
+      const d = new Date(); d.setDate(d.getDate() + k);
+      if (d.getDay() !== c.dia) continue;
+      d.setHours(c.hora, 0, 0, 0);
+      const t = new Date(d.getTime() + min - 10 * 60000); // 10 min antes
+      add('cd' + c.id + d.toISOString().slice(0, 10), 'Tu hora de oración', `A las ${String(c.hora).padStart(2, '0')}:00 te toca orar por la iglesia. «Orad sin cesar.»`, t, '#/cadena');
+    }
   }
   // Ayunos a los que me uní: aviso al comenzar y al terminar
   const misAyunos = new Set(datos.ayunantes.filter(x => x.uid === yo).map(x => x.ayunoId));

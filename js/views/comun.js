@@ -92,7 +92,11 @@ export function formularioEvento(e = null, fechaInicial = null) {
       { nombre: 'horaFin', etiqueta: 'Hora de fin', tipo: 'time', fila: true },
       { nombre: 'lugar', etiqueta: 'Lugar', requerido: true, ph: 'Ej.: Templo central' },
       { nombre: 'responsableId', etiqueta: 'Responsable', tipo: 'select', opciones: opcionesMiembros() },
-      { nombre: 'descripcion', etiqueta: 'Descripción', tipo: 'textarea' }
+      { nombre: 'descripcion', etiqueta: 'Descripción', tipo: 'textarea' },
+      { nombre: 'ministerioId', etiqueta: 'Ministerio o grupo (opcional)', tipo: 'select', opciones: [['', 'Toda la iglesia'], ...datos.ministerios.slice().sort((a, b) => a.nombre.localeCompare(b.nombre)).map(x => [x.id, x.nombre])], ayuda: 'Aparece también en el espacio de ese ministerio.' },
+      { nombre: 'inscripcion', etiqueta: 'Requiere inscripción (retiros, campamentos, congresos)', tipo: 'checkbox' },
+      { nombre: 'cupo', etiqueta: 'Cupo máximo (vacío = sin límite)', tipo: 'number', min: 1 },
+      { nombre: 'requisitos', etiqueta: 'Requisitos o qué llevar', tipo: 'textarea', filas: 3, ph: 'Ej.: Autorización de los padres para menores, bolsa de dormir…' }
     ],
     valores: v,
     boton: nuevo ? 'Crear actividad' : 'Guardar cambios',
@@ -117,6 +121,10 @@ export function formularioEvento(e = null, fechaInicial = null) {
     }
   });
 }
+
+// Otros módulos agregan secciones al detalle de una actividad
+// { claves: ['coleccion'], html: (e) => string, conectar: (raiz, e, modal) => void }
+export const seccionesEvento = [];
 
 export function detalleEvento(id) {
   let m = null;
@@ -153,6 +161,7 @@ export function detalleEvento(id) {
         <p class="texto-2" style="margin:0 0 6px">Tal vez: ${cuenta('quizas').length} · No podrán: ${cuenta('no').length}</p>
         ${cuenta('si').length ? `<div class="personas">${cuenta('si').map(a => `<span class="persona"><span class="avatar chico">${esc((a.nombre || '?')[0])}</span>${esc(a.nombre)}</span>`).join('')}</div>` : ''}
       </div>` : ''}
+      ${seccionesEvento.map((s, i) => `<div data-seccion="${i}">${s.html(e)}</div>`).join('')}
       <div class="acciones">
         ${!cancel && !pasada ? `<button class="btn sec chico" data-x="agendar">${icono('calendario')} Agendar en mi calendario</button>` : ''}
         <button class="btn sec chico" data-x="compartir">${icono('compartir')} Compartir</button>
@@ -161,8 +170,9 @@ export function detalleEvento(id) {
           <button class="btn peligro chico" data-x="borrar">${icono('borrar')} Eliminar</button>` : ''}
       </div>`;
     $$('#asist button', m.el).forEach(b => b.onclick = () => confirmarAsistencia(e, b.dataset.a));
+    seccionesEvento.forEach((s, i) => { const r = m.el.querySelector(`[data-seccion="${i}"]`); if (r && s.conectar) s.conectar(r, e, m); });
     const acc = (x, f) => { const b = $(`[data-x="${x}"]`, m.el); if (b) b.onclick = f; };
-    acc('compartir', () => compartirTexto(`${e.titulo}\n${fmtFecha(e.fecha)} · ${e.horaInicio} h\n${e.lugar || ''}\n\nLa Séptima Trompeta — Unidos en la fe, firmes en Cristo`));
+    acc('compartir', () => compartirTexto(`${e.titulo}\n${fmtFecha(e.fecha)} · ${e.horaInicio} h\n${e.lugar || ''}\n\nLa Séptima Trompeta — Unidos en la fe, firmes en Cristo`, 'Compartir actividad', { etiqueta: nombreTipo(e.tipo), titulo: e.titulo, cuerpo: `${fmtFecha(e.fecha).replace(/^./, c => c.toUpperCase())}\n${e.horaInicio}${e.horaFin ? ' a ' + e.horaFin : ''} h\n${e.lugar || ''}`, pie: '¡Te esperamos!' }));
     acc('agendar', () => agendarEnCalendario(e));
     acc('editar', () => formularioEvento(e));
     acc('cancelar', async () => {
@@ -182,7 +192,7 @@ export function detalleEvento(id) {
       } catch (er) { toast(mensajeError(er), 'error'); }
     });
   };
-  const off = alCambiar(['eventos', 'asistencias'], dibujar);
+  const off = alCambiar(['eventos', 'asistencias', 'usuarios', ...seccionesEvento.flatMap(s => s.claves || [])], dibujar);
   m = modal({ titulo: 'Detalle de la actividad', alCerrar: off });
   dibujar();
 }

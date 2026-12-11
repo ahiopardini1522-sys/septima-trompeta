@@ -14,7 +14,8 @@ export const PERMISOS = {
   vigilias: 'Organizar vigilias y turnos',
   ayunos: 'Convocar ayunos',
   avisos: 'Publicar avisos y comunicados',
-  oracion: 'Ver y gestionar pedidos de oración privados',
+  oracion: 'Cuidado pastoral: pedidos privados, visitas, citas y nuevos creyentes',
+  alabanza: 'Repertorio y listas de alabanza',
   estudios: 'Publicar estudios bíblicos y versículos'
 };
 
@@ -27,7 +28,8 @@ export const miNombre = () => nombreCompleto(sesion.perfil);
 
 // ---------- Datos sincronizados ----------
 export const datos = {
-  eventos: [], vigilias: [], turnos: [], ayunos: [], ayunantes: [], inscripciones: [], avisos: [],
+  eventos: [], vigilias: [], turnos: [], ayunos: [], ayunantes: [],
+  servicios: [], presencias: [], solicitudes: [], devocionales: [], cadena: [], inscriptos: [], inscripciones: [], avisos: [],
   oracion: [], oracion_privada: [], asistencias: [], ministerios: [],
   usuarios: [], contactos: [], versiculos: []
 };
@@ -63,6 +65,14 @@ export function iniciarSincronizacion() {
   escuchar('inscripciones', 'inscripciones', { where: [['fecha', '>=', desde]], orderBy: ['fecha', 'asc'] });
   escuchar('ayunos', 'ayunos', { where: [['fechaFin', '>=', desde]], orderBy: ['fechaFin', 'asc'] });
   escuchar('ayunantes', 'ayunantes', { where: [['fecha', '>=', desde]], orderBy: ['fecha', 'asc'] });
+  escuchar('servicios', 'servicios', { where: [['fecha', '>=', desde]], orderBy: ['fecha', 'asc'] });
+  escuchar('inscriptos', 'inscriptos', { where: [['fecha', '>=', desde]], orderBy: ['fecha', 'asc'] });
+  escuchar('devocionales', 'devocionales', { where: [['fecha', '>=', sumarDias(hoyISO(), -1)]], orderBy: ['fecha', 'asc'], limit: 14 });
+  escuchar('cadena', 'cadena', {});
+  if (esLider()) escuchar('presencias', 'presencias', { where: [['fecha', '>=', sumarDias(hoyISO(), -90)]], orderBy: ['fecha', 'asc'] });
+  else escuchar('presencias', 'presencias', { where: [['uid', '==', yo]] });
+  if (puede('oracion')) escuchar('solicitudes', 'solicitudes', { orderBy: ['creado', 'desc'], limit: 100 });
+  else escuchar('solicitudes', 'solicitudes', { where: [['uid', '==', yo]] });
   escuchar('avisos', 'avisos', { orderBy: ['creado', 'desc'], limit: 60 });
   escuchar('oracion', 'oracion', { orderBy: ['creado', 'desc'], limit: 150 });
   escuchar('ministerios', 'ministerios', {});

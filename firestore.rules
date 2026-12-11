@@ -35,6 +35,10 @@ service cloud.firestore {
       allow create: if logueado() && nuevo().fundadorUid == yo();
       allow update, delete: if false;
     }
+    match /config/ofrendas {
+      allow read: if activo();
+      allow write: if admin();
+    }
 
     // ---------- Usuarios ----------
     match /usuarios/{uid} {
@@ -48,7 +52,7 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/config/sistema).data.fundadorUid == yo())
       );
       allow update: if admin()
-        || (logueado() && yo() == uid && soloCambia(['nombre', 'apellido', 'foto', 'tema']))
+        || (logueado() && yo() == uid && soloCambia(['nombre', 'apellido', 'foto', 'tema', 'cumple']))
         || (lider() && soloCambia(['ministerio', 'grupo']));
       allow delete: if admin();
     }
@@ -145,6 +149,87 @@ service cloud.firestore {
     match /versiculos/{fecha} {
       allow read: if activo();
       allow write: if puede('estudios');
+    }
+
+    // ---------- Asistencia con código ----------
+    // El código sólo lo ven los líderes; el servidor verifica que el hermano escribió el correcto y vigente.
+    match /codigos/{eventoId} {
+      allow read: if lider();
+      allow write: if puede('eventos');
+    }
+    match /presencias/{id} {
+      allow read: if lider() || (activo() && viejo().uid == yo());
+      allow create: if (activo() && nuevo().uid == yo() && id == nuevo().eventoId + '_' + yo()
+          && get(/databases/$(database)/documents/codigos/$(nuevo().eventoId)).data.codigo == nuevo().codigo
+          && get(/databases/$(database)/documents/codigos/$(nuevo().eventoId)).data.hasta > request.time.toMillis())
+        || (puede('eventos') && id == nuevo().eventoId + '_' + nuevo().uid);
+      allow delete: if puede('eventos');
+    }
+    // ---------- Inscripción a eventos ----------
+    match /inscriptos/{id} {
+      allow read: if activo();
+      allow create: if (activo() && nuevo().uid == yo() && id == nuevo().eventoId + '_' + yo()) || puede('eventos');
+      allow update: if (activo() && viejo().uid == yo() && soloCambia(['nota'])) || puede('eventos');
+      allow delete: if (activo() && viejo().uid == yo()) || puede('eventos');
+    }
+    // ---------- Servidores del culto ----------
+    match /servicios/{id} {
+      allow read: if activo();
+      allow create, delete: if puede('eventos');
+      allow update: if puede('eventos') || (activo() && viejo().uid == yo() && soloCambia(['estado', 'nota']));
+    }
+    // ---------- Alabanza ----------
+    match /canciones/{id} { allow read: if activo(); allow write: if puede('alabanza'); }
+    match /listas/{id} { allow read: if activo(); allow write: if puede('alabanza'); }
+    // ---------- Predicaciones, devocionales y memoria ----------
+    match /predicaciones/{id} { allow read: if activo(); allow write: if puede('estudios'); }
+    match /devocionales/{fecha} { allow read: if activo(); allow write: if puede('estudios'); }
+    match /memoria/{semana} { allow read: if activo(); allow write: if puede('estudios'); }
+    // ---------- Encuestas ----------
+    match /encuestas/{id} {
+      allow read: if activo();
+      allow create: if puede('avisos') && nuevo().creadoPor == yo();
+      allow update, delete: if puede('avisos');
+    }
+    match /votos/{id} {
+      allow read: if activo();
+      allow create, update: if activo() && nuevo().uid == yo() && id == nuevo().encuestaId + '_' + yo();
+      allow delete: if activo() && viejo().uid == yo();
+    }
+    // ---------- Cuidado pastoral (sólo el equipo pastoral) ----------
+    match /visitas/{id} { allow read, write: if puede('oracion'); }
+    match /solicitudes/{id} {
+      allow read: if (activo() && viejo().uid == yo()) || puede('oracion');
+      allow create: if activo() && nuevo().uid == yo() && nuevo().estado == 'pendiente';
+      allow update: if puede('oracion');
+      allow delete: if (activo() && viejo().uid == yo()) || puede('oracion');
+    }
+    // ---------- Ayuda práctica ----------
+    match /ayuda/{id} {
+      allow read: if activo();
+      allow create: if activo() && nuevo().autorId == yo();
+      allow update: if (activo() && viejo().autorId == yo() && nuevo().autorId == yo()) || admin();
+      allow delete: if (activo() && viejo().autorId == yo()) || admin();
+    }
+    // ---------- Mensajes de cada ministerio (sólo sus integrantes y los líderes) ----------
+    match /mensajes/{id} {
+      allow read: if lider() || (activo() && (perfil().get('ministerio', '') == viejo().ministerioId || perfil().get('grupo', '') == viejo().ministerioId));
+      allow create: if activo() && nuevo().autorId == yo()
+        && (lider() || perfil().get('ministerio', '') == nuevo().ministerioId || perfil().get('grupo', '') == nuevo().ministerioId);
+      allow delete: if (activo() && viejo().autorId == yo()) || admin();
+    }
+    // ---------- Datos personales privados (sólo su dueño) ----------
+    match /lecturas/{uid} { allow read, write: if activo() && yo() == uid; }
+    match /diario/{id} {
+      allow read, delete: if activo() && viejo().uid == yo();
+      allow update: if activo() && viejo().uid == yo() && nuevo().uid == yo();
+      allow create: if activo() && nuevo().uid == yo();
+    }
+    // ---------- Cadena de oración ----------
+    match /cadena/{id} {
+      allow read: if activo();
+      allow create: if activo() && nuevo().uid == yo() && id == string(nuevo().dia) + '_' + string(nuevo().hora) + '_' + yo();
+      allow delete: if (activo() && viejo().uid == yo()) || puede('oracion');
     }
 
     // Todo lo demás, cerrado

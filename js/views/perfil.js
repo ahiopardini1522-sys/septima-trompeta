@@ -1,7 +1,7 @@
 // Mi perfil: datos, foto, tema, notificaciones, mis turnos y menú
 import { db, auth, MODO, mensajeError } from '../data.js';
 import { datos, sesion, uid, esLider, ROLES, nombreCompleto, alCambiar } from '../store.js';
-import { $, $$, esc, icono, formulario, toast, avatar, comprimirImagen, fmtFecha, fmtDT, confirmar } from '../ui.js';
+import { $, $$, esc, icono, formulario, toast, avatar, comprimirImagen, fmtFecha, fmtDT, confirmar , MESES } from '../ui.js';
 import { aplicarTema, temaGuardado } from '../tema.js';
 import { preferencias, guardarPreferencias, estadoPermiso, pedirPermiso, notificar } from '../notificaciones.js';
 import { nombreMinisterio } from './miembros.js';
@@ -31,6 +31,7 @@ export default function vistaPerfil(ctx) {
 
       <div class="tarjeta">
         <div class="tarjeta-titulo"><h3>Mis datos</h3><button class="btn sec chico" id="editar">${icono('editar')} Editar</button></div>
+        <p style="margin:0"><span class="texto-2">Cumpleaños:</span> ${p.cumple ? esc(+p.cumple.slice(3) + ' de ' + MESES[+p.cumple.slice(0, 2) - 1]) : '—'}</p>
         <p style="margin:0"><span class="texto-2">Ministerio:</span> ${esc(nombreMinisterio(p.ministerio) || '—')}</p>
         <p style="margin:0"><span class="texto-2">Grupo:</span> ${esc(nombreMinisterio(p.grupo) || '—')}</p>
         <p style="margin:0"><span class="texto-2">Teléfono:</span> ${esc(c.telefono || '—')} ${c.telefono ? `<span class="insignia">${c.visible ? 'visible para los hermanos' : 'sólo líderes'}</span>` : ''}</p>
@@ -70,6 +71,10 @@ export default function vistaPerfil(ctx) {
 
       <h3 style="margin:18px 2px 8px">Más secciones</h3>
       <div class="menu-lista">
+        <a href="#/mas">${icono('grupo')} Todas las secciones<span class="flecha">${icono('derecha')}</span></a>
+        <a href="#/servicios">${icono('lista')} Mis servicios<span class="flecha">${icono('derecha')}</span></a>
+        <a href="#/diario">${icono('candado')} Mi diario de oración<span class="flecha">${icono('derecha')}</span></a>
+        <a href="#/lectura">${icono('estrella')} La Biblia en un año<span class="flecha">${icono('derecha')}</span></a>
         <a href="#/reuniones">${icono('iglesia')} Reuniones y cultos<span class="flecha">${icono('derecha')}</span></a>
         <a href="#/avisos">${icono('megafono')} Avisos y comunicados<span class="flecha">${icono('derecha')}</span></a>
         <a href="#/estudios">${icono('libro')} Estudios bíblicos<span class="flecha">${icono('derecha')}</span></a>
@@ -96,13 +101,15 @@ export default function vistaPerfil(ctx) {
         { nombre: 'nombre', etiqueta: 'Nombre', requerido: true, fila: true },
         { nombre: 'apellido', etiqueta: 'Apellido', requerido: true, fila: true },
         { nombre: 'telefono', etiqueta: 'Teléfono (opcional)', tipo: 'tel', ph: '+54 9 11 1234 5678' },
-        { nombre: 'visible', etiqueta: 'Mostrar mi teléfono a todos los hermanos', tipo: 'checkbox', ayuda: 'Si no lo marcás, sólo lo ven los pastores y líderes.' }
+        { nombre: 'visible', etiqueta: 'Mostrar mi teléfono a todos los hermanos', tipo: 'checkbox', ayuda: 'Si no lo marcás, sólo lo ven los pastores y líderes.' },
+        { nombre: 'cumpleDia', etiqueta: 'Día de cumpleaños', tipo: 'select', opciones: [['', '—'], ...Array.from({ length: 31 }, (_, i) => [String(i + 1).padStart(2, '0'), String(i + 1)])], fila: true },
+        { nombre: 'cumpleMes', etiqueta: 'Mes', tipo: 'select', opciones: [['', '—'], ...MESES.map((m, i) => [String(i + 1).padStart(2, '0'), m])], fila: true, ayuda: 'Sin el año. La iglesia te va a saludar ese día.' }
       ],
-      valores: { nombre: p.nombre, apellido: p.apellido, telefono: c.telefono || '', visible: !!c.visible },
+      valores: { nombre: p.nombre, apellido: p.apellido, telefono: c.telefono || '', visible: !!c.visible, cumpleMes: (p.cumple || '').slice(0, 2), cumpleDia: (p.cumple || '').slice(3) },
       alEnviar: async (d) => {
         try {
           await db.batch([
-            { op: 'update', col: 'usuarios', id: uid(), data: { nombre: d.nombre, apellido: d.apellido } },
+            { op: 'update', col: 'usuarios', id: uid(), data: { nombre: d.nombre, apellido: d.apellido, cumple: d.cumpleDia && d.cumpleMes ? `${d.cumpleMes}-${d.cumpleDia}` : '' } },
             { op: 'set', col: 'contactos', id: uid(), data: { telefono: d.telefono, visible: !!d.visible, email: sesion.usuario?.email || c.email || '' }, merge: true }
           ]);
           toast('Datos guardados');

@@ -5,6 +5,17 @@ import { $, $$, esc, icono, fmtFecha, hoyISO, sumarDias, parseISO, fechaHora, DI
 import { versiculoDelDia, AVISO_RVR } from '../versiculos.js';
 import { itemActividad, conectarActividades } from './comun.js';
 import { detalleAviso } from './avisos.js';
+import { db } from '../data.js';
+import { avatar, abrirExterno, toast } from '../ui.js';
+
+async function saludarCumple(id) {
+  const u = datos.usuarios.find(x => x.id === id); if (!u) return;
+  const texto = `¡Feliz cumpleaños, ${u.nombre}! 🎂 Que el Señor te bendiga y te guarde, haga resplandecer su rostro sobre ti y tenga de ti misericordia (Números 6:24-25). Con cariño, tus hermanos de La Séptima Trompeta.`;
+  const c = datos.contactos.find(x => x.id === id) || await db.get('contactos', id).catch(() => null);
+  const tel = (c?.telefono || '').replace(/[^\d]/g, '');
+  abrirExterno((tel ? 'https://wa.me/' + tel : 'https://wa.me/') + '?text=' + encodeURIComponent(texto));
+  if (!tel) toast('Elegí el contacto en WhatsApp para enviar el saludo');
+}
 
 function cuandoEmpieza(v) {
   const ms = fechaHora(v.fecha, v.horaInicio) - new Date();
@@ -85,16 +96,39 @@ export default function vistaInicio(ctx) {
           <span class="btn chico ${unido ? 'sec' : 'oro'}">${unido ? 'Ver' : 'Unirme'}</span></a>`;
       }).join('')}
 
+      ${(() => {
+        const d = datos.devocionales.find(x => x.fecha === hoy);
+        const mis = datos.servicios.filter(s => s.uid === sesion.usuario?.uid && s.fecha >= hoy && s.fecha <= sumarDias(hoy, 7)).sort((a, b) => a.fecha.localeCompare(b.fecha));
+        return (d ? `<a class="item" href="#/devocional" style="text-decoration:none;color:inherit;margin:0 4px 12px"><div class="acceso"><span class="ic">${icono('libro')}</span></div>
+            <div class="cuerpo"><span style="font-size:.8rem;font-weight:700;color:var(--acento)">Devocional de hoy</span><b>${esc(d.titulo)}</b>${d.cita ? `<div class="meta"><span>${esc(d.cita)}</span></div>` : ''}</div></a>` : '')
+          + mis.map(s => `<a class="item" href="#/servicios" style="text-decoration:none;color:inherit;margin:0 4px 12px"><div class="acceso"><span class="ic">${icono('lista')}</span></div>
+            <div class="cuerpo"><span style="font-size:.8rem;font-weight:700;color:var(--acento)">Tu servicio ${s.fecha === hoy ? 'hoy' : esc(fmtFecha(s.fecha, { corto: true }))}</span><b>${esc(s.rol)}</b><div class="meta"><span>${esc(s.eventoTitulo)}, ${esc(s.hora)} h</span></div></div>
+            ${s.estado === 'pendiente' ? '<span class="btn chico oro">Confirmar</span>' : ''}</a>`).join('');
+      })()}
+
+      ${(() => {
+        const md = (iso) => iso.slice(5);
+        const dias = Array.from({ length: 8 }, (_, i) => sumarDias(hoy, i));
+        const cumplen = datos.usuarios.filter(u => u.estado === 'activo' && u.cumple && dias.some(d => md(d) === u.cumple))
+          .map(u => ({ u, dia: dias.find(d => md(d) === u.cumple) })).sort((a, b) => a.dia.localeCompare(b.dia));
+        if (!cumplen.length) return '';
+        return `<div class="tarjeta cumple" style="margin:0 4px 18px">
+          <div class="tarjeta-titulo"><h3 style="margin:0">Cumpleaños</h3><span style="font-size:1.4rem" aria-hidden="true">🎂</span></div>
+          ${cumplen.map(({ u, dia }) => `<div class="item" style="border:0;padding:8px 0;margin:0;background:none" data-cumple="${esc(u.id)}">${avatar(u)}
+            <div class="cuerpo"><b>${esc(u.nombre)} ${esc(u.apellido)}</b><div class="meta"><span>${dia === hoy ? '¡Hoy!' : dia === sumarDias(hoy, 1) ? 'Mañana' : esc(fmtFecha(dia, { corto: true }))}</span></div></div>
+            ${dia === hoy && u.id !== sesion.usuario?.uid ? '<span class="btn chico oro">Saludar</span>' : ''}</div>`).join('')}
+        </div>`;
+      })()}
+
       <nav class="accesos" aria-label="Accesos rápidos">
         <a class="acceso" href="#/oracion/nuevo"><span class="ic">${icono('oracion')}</span>Pedir oración</a>
         <a class="acceso" href="#/reuniones"><span class="ic">${icono('iglesia')}</span>Reuniones</a>
-        <a class="acceso" href="#/avisos"><span class="ic">${icono('megafono')}</span>Avisos</a>
-        <a class="acceso" href="#/estudios"><span class="ic">${icono('libro')}</span>Estudios</a>
-        <a class="acceso" href="#/miembros"><span class="ic">${icono('personas')}</span>Miembros</a>
-        <a class="acceso" href="#/vigilias"><span class="ic">${icono('vigilia')}</span>Vigilias</a>
         <a class="acceso" href="#/ayunos"><span class="ic">${icono('ayuno')}</span>Ayunos</a>
-        ${esLider() ? `<a class="acceso" href="#/admin"><span class="ic">${icono('escudo')}</span>Administrar</a>`
-          : `<a class="acceso" href="#/perfil"><span class="ic">${icono('perfil')}</span>Mi perfil</a>`}
+        <a class="acceso" href="#/devocional"><span class="ic">${icono('libro')}</span>Devocional</a>
+        <a class="acceso" href="#/lectura"><span class="ic">${icono('estrella')}</span>Biblia en un año</a>
+        <a class="acceso" href="#/predicaciones"><span class="ic">${icono('iglesia')}</span>Predicaciones</a>
+        <a class="acceso" href="#/avisos"><span class="ic">${icono('megafono')}</span>Avisos</a>
+        <a class="acceso" href="#/mas"><span class="ic">${icono('grupo')}</span>Más</a>
       </nav>
 
       <div class="seccion-titulo"><h2>Esta semana</h2><a href="#/calendario">Calendario</a></div>
@@ -116,14 +150,15 @@ export default function vistaInicio(ctx) {
 
       <p class="firma-pie">Unidos en la fe, firmes en Cristo</p>
     `;
-    $('#compartir-v', ctx.el).onclick = () => compartirTexto(`«${v.texto}»\n${v.cita} (${v.version})\n\nLa Séptima Trompeta`);
+    $('#compartir-v', ctx.el).onclick = () => compartirTexto(`«${v.texto}»\n${v.cita} (${v.version})\n\nLa Séptima Trompeta`, 'Compartir versículo', { etiqueta: 'Versículo del día', cuerpo: '«' + v.texto + '»', cursiva: true, pie: v.cita + ' (' + v.version + ')' });
     const iv = $('#ir-vigilia', ctx.el);
     if (iv) { const ir = () => { location.hash = '#/vigilias/' + pv.id; }; iv.onclick = ir; iv.onkeydown = (e) => { if (e.key === 'Enter') ir(); }; }
     $$('[data-dia]', ctx.el).forEach(b => b.onclick = () => { location.hash = '#/calendario/' + b.dataset.dia; });
     $$('[data-aviso]', ctx.el).forEach(el => el.onclick = () => detalleAviso(el.dataset.aviso));
+    $$('[data-cumple]', ctx.el).forEach(el => el.onclick = () => saludarCumple(el.dataset.cumple));
     conectarActividades($('#lista-prox', ctx.el));
   };
   dibujar();
-  const off = alCambiar(['eventos', 'vigilias', 'turnos', 'inscripciones', 'avisos', 'versiculos', 'asistencias', 'ayunos', 'ayunantes'], dibujar);
+  const off = alCambiar(['eventos', 'vigilias', 'turnos', 'inscripciones', 'avisos', 'versiculos', 'asistencias', 'ayunos', 'ayunantes', 'usuarios', 'devocionales', 'servicios', 'cadena'], dibujar);
   return () => { off(); clearInterval(reloj); };
 }

@@ -22,6 +22,20 @@ Todo es **gratis**: Firebase (plan Spark, sin tarjeta) para la base de datos y l
 | Miembros | Directorio con foto, función, ministerio y grupo. Teléfono protegido |
 | Notificaciones | Avisos nuevos, nuevas actividades, cambios, confirmaciones y recordatorios antes de cada actividad y de tus turnos |
 | Mi perfil | Foto, datos, teléfono (público o sólo líderes), modo claro/oscuro/automático, preferencias de notificaciones, mis turnos, cerrar sesión |
+| Servidores del culto | Quién dirige, predica, toca, hace la ofrenda, recibe o limpia en cada actividad. A cada uno le llega su servicio y confirma o pide cambio |
+| Alabanza | Repertorio de canciones (tono, enlace) y la lista de cada culto para los músicos |
+| Predicaciones | Mensajes con predicador, cita, serie, enlace a YouTube y resumen, con buscador |
+| Encuestas | Preguntas rápidas con resultados en vivo, sin mostrar quién votó |
+| Ministerios y grupos | Espacio de cada ministerio con integrantes, agenda propia y mensajes que sólo ven sus integrantes y los líderes |
+| Eventos con inscripción | Retiros, campamentos o congresos con cupo, requisitos, lista de inscriptos y notas |
+| Asistencia con código | El encargado muestra un código de 4 números en el culto y cada hermano lo escribe en su teléfono. Estadísticas por actividad y aviso de hermanos que no vienen hace 3 semanas |
+| Cuidado pastoral | Pedir visita o cita con el pastor (privado) y seguimiento de visitas y nuevos creyentes con acompañante e historial de contactos |
+| Ayuda práctica | «Necesito» y «Ofrezco»: mudanzas, ropa, trámites, con contacto por WhatsApp |
+| Cumpleaños | Cada uno carga día y mes (sin año); en el inicio aparece quién cumple, con saludo por WhatsApp |
+| Crecer en la fe | Devocional diario de los pastores, la Biblia en un año con racha, versículo semanal para memorizar, diario de oración privado y cadena de oración 24/7 con recordatorio semanal |
+| Ofrendas | Alias, CBU y datos de la iglesia para copiar con un toque |
+| Compartir | Por WhatsApp, o como imagen lista para estados (versículo, actividades, vigilias, ayunos, avisos) |
+| Modo proyector | Pantalla completa para la TV del templo: versículo, devocional, vigilia con turnos, ayuno, actividades y avisos |
 | Administración | Resumen, aprobación de cuentas, roles y permisos, ministerios y grupos, asistencia, versículos programados |
 
 **Niveles de acceso**
@@ -142,6 +156,18 @@ Para usar la app desde cualquier navegador y poder «Agregar a pantalla de inici
 - Quitar a alguien con la ✕ junto a su nombre.
 - **Compartir cronograma** por WhatsApp.
 
+**Permisos de los líderes**: además de los anteriores, ahora hay «Repertorio y listas de alabanza» y el permiso «Cuidado pastoral» (pedidos privados, visitas, citas y nuevos creyentes). Los servidores y la asistencia con código los maneja quien tiene «Organizar reuniones y cultos». Devocionales, predicaciones y versículos para memorizar, quien tiene «Publicar estudios bíblicos».
+
+**Servidores**: abrí una actividad → *Servidores → + Asignar*. En *Más → Servidores* está el cronograma completo para compartir.
+
+**Asistencia con código**: el día de la actividad, abrila y tocá *Mostrar código*. Mostrá el número en la pantalla o decilo en voz alta. Quien no tenga teléfono se marca con *Marcar a un hermano*. Los resultados y los hermanos ausentes están en *Administración → Asistencia*.
+
+**Eventos con inscripción**: al crear la actividad marcá «Requiere inscripción», el cupo y los requisitos.
+
+**Ofrendas**: *Más → Ofrendas → Editar datos* (sólo el administrador).
+
+**Modo proyector**: *Más → Modo proyector* en un teléfono o computadora conectada a la TV. Tocá la pantalla para pasar a la siguiente.
+
 **Ayunos**: *Vigilias → Ayunos → +* (o *Calendario → + → Ayuno*). Poné nombre, tipo, días, horario, motivos de oración (uno por renglón), un versículo y, si hay, el culto de cierre. Para que un líder pueda convocar ayunos, marcale el permiso «Convocar ayunos». En *Administración → Asistencia* ves cuántos hermanos se unieron y cuántos días cumplieron.
 
 **Reuniones y cultos**: *Calendario → +* o *Reuniones → +*. Para ver quién confirma: abrí la actividad (sección Confirmaciones) o *Administración → Asistencia*.
@@ -166,13 +192,17 @@ Para usar la app desde cualquier navegador y poder «Agregar a pantalla de inici
 
 ---
 
-## 9. Costos y límites del plan gratuito
+## 9. Volver a una versión anterior
+
+Antes de cada cambio grande se guarda un punto de restauración en GitHub, como una rama con el nombre `respaldo-…` (por ejemplo `respaldo-v2.2`). Para volver: pedile a Claude «restaurá la versión respaldo-v2.2». Copia ese código a `main` y GitHub genera el APK de esa versión.
+
+## 10. Costos y límites del plan gratuito
 
 El plan gratuito de Firebase alcanza holgadamente para una iglesia: 50.000 lecturas y 20.000 escrituras por día, 1 GB de datos. La app sólo descarga las actividades de las últimas semanas en adelante y guarda una copia en el teléfono para gastar lo mínimo. Las fotos de perfil se reducen automáticamente.
 
 ---
 
-## 10. Probar sin Firebase
+## 11. Probar sin Firebase
 
 Abriendo `index.html` desde un servidor local (por ejemplo `python3 -m http.server` dentro de la carpeta y entrando a `http://localhost:8000`), la app funciona en **MODO DE PRUEBA**: todo guarda de verdad, pero sólo en ese navegador. Sirve para conocer la app antes de configurar Firebase. No uses ese modo con la iglesia.
 

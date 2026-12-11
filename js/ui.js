@@ -264,17 +264,20 @@ async function copiar(texto) {
   }
 }
 
-export function compartirTexto(texto, titulo = 'Compartir') {
+export function compartirTexto(texto, titulo = 'Compartir', imagen = null) {
   const m = modal({
     titulo,
     cuerpo: `<div class="tarjeta" style="max-height:30vh;overflow:auto"><p class="pre" style="margin:0;font-size:.92rem">${esc(texto)}</p></div>
       <div class="menu-lista">
         <button data-c="wa"><span style="color:#25D366;display:inline-flex">${iconoWhatsApp}</span> Enviar por WhatsApp</button>
+        ${imagen ? `<button data-c="img">${icono('camara')} Crear imagen para estados</button>` : ''}
         ${navigator.share ? `<button data-c="otras">${icono('compartir')} Otras aplicaciones</button>` : ''}
         <button data-c="copiar">${icono('copiar')} Copiar texto</button>
       </div>`
   });
   $('[data-c="wa"]', m.el).onclick = () => { abrirExterno('https://wa.me/?text=' + encodeURIComponent(texto)); m.cerrar(); };
+  const im = $('[data-c="img"]', m.el);
+  if (im) im.onclick = () => { m.cerrar(); import('./imagen.js').then(x => x.compartirImagen(imagen)); };
   const o = $('[data-c="otras"]', m.el);
   if (o) o.onclick = async () => { try { await navigator.share({ text: texto }); m.cerrar(); } catch { } };
   $('[data-c="copiar"]', m.el).onclick = async () => { toast(await copiar(texto) ? 'Texto copiado' : 'No se pudo copiar', 'ok'); m.cerrar(); };

@@ -25,6 +25,12 @@ export default function vistaOracion(ctx) {
     lista.sort((a, b) => (b.creado || 0) - (a.creado || 0));
     const hayPrivados = datos.oracion_privada.length > 0 || puede('oracion');
     ctx.el.innerHTML = `
+      <div class="chips" style="padding-bottom:14px">
+        <a class="chip" href="#/cadena" style="text-decoration:none">${icono('reloj', 'width="14" height="14" style="vertical-align:-2px"')} Cadena de oración</a>
+        <a class="chip" href="#/diario" style="text-decoration:none">${icono('candado', 'width="14" height="14" style="vertical-align:-2px"')} Mi diario</a>
+        <a class="chip" href="#/citas" style="text-decoration:none">${icono('usuario', 'width="14" height="14" style="vertical-align:-2px"')} Pedir visita o cita</a>
+        <a class="chip" href="#/ayuda" style="text-decoration:none">${icono('corazon', 'width="14" height="14" style="vertical-align:-2px"')} Ayuda práctica</a>
+      </div>
       <div class="pestanas">
         <button data-pe="pedido" class="${pestana === 'pedido' ? 'activo' : ''}">Pedidos</button>
         <button data-pe="testimonio" class="${pestana === 'testimonio' ? 'activo' : ''}">Testimonios</button>

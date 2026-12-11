@@ -13,6 +13,12 @@ import vInicio from './views/inicio.js';
 import vCalendario from './views/calendario.js';
 import vVigilias from './views/vigilias.js';
 import vAyunos from './views/ayunos.js';
+import vMas, { vistaProyector } from './views/mas.js';
+import './views/asistencia.js';
+import { vistaVisitas, vistaCitas } from './views/cuidado.js';
+import { vistaServicios, vistaAlabanza } from './views/culto.js';
+import { vistaPredicaciones, vistaEncuestas, vistaOfrendas, vistaAyuda, vistaMinisterio } from './views/comunidad.js';
+import { vistaLectura, vistaMemoria, vistaDiario, vistaDevocionales, vistaCadena } from './views/crecimiento.js';
 import vOracion from './views/oracion.js';
 import vPerfil from './views/perfil.js';
 import vReuniones from './views/reuniones.js';
@@ -27,6 +33,22 @@ const RUTAS = {
   calendario: { vista: vCalendario, titulo: 'Calendario', nav: 'calendario' },
   vigilias: { vista: vVigilias, titulo: 'Vigilias', nav: 'vigilias' },
   ayunos: { vista: vAyunos, titulo: 'Ayunos', nav: 'vigilias' },
+  mas: { vista: vMas, titulo: 'Todas las secciones', nav: 'perfil' },
+  proyector: { vista: vistaProyector, titulo: 'Modo proyector', nav: 'perfil' },
+  visitas: { vista: vistaVisitas, titulo: 'Visitas y nuevos creyentes', nav: 'perfil', soloLider: true },
+  citas: { vista: vistaCitas, titulo: 'Pedir visita o cita', nav: 'oracion' },
+  servicios: { vista: vistaServicios, titulo: 'Servidores del culto', nav: 'calendario' },
+  alabanza: { vista: vistaAlabanza, titulo: 'Alabanza', nav: 'calendario' },
+  predicaciones: { vista: vistaPredicaciones, titulo: 'Predicaciones', nav: 'inicio' },
+  encuestas: { vista: vistaEncuestas, titulo: 'Encuestas', nav: 'inicio' },
+  ofrendas: { vista: vistaOfrendas, titulo: 'Ofrendas', nav: 'perfil' },
+  ayuda: { vista: vistaAyuda, titulo: 'Ayuda práctica', nav: 'oracion' },
+  ministerio: { vista: vistaMinisterio, titulo: 'Ministerios y grupos', nav: 'perfil' },
+  lectura: { vista: vistaLectura, titulo: 'La Biblia en un año', nav: 'inicio' },
+  memoria: { vista: vistaMemoria, titulo: 'Memorizar', nav: 'inicio' },
+  diario: { vista: vistaDiario, titulo: 'Mi diario de oración', nav: 'oracion' },
+  devocional: { vista: vistaDevocionales, titulo: 'Devocional', nav: 'inicio' },
+  cadena: { vista: vistaCadena, titulo: 'Cadena de oración', nav: 'oracion' },
   oracion: { vista: vOracion, titulo: 'Oración', nav: 'oracion' },
   perfil: { vista: vPerfil, titulo: 'Mi perfil', nav: 'perfil' },
   reuniones: { vista: vReuniones, titulo: 'Reuniones y cultos', nav: 'calendario' },

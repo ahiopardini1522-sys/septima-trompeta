@@ -52,7 +52,7 @@ export function detalleAviso(id) {
       </div>`
   });
   const acc = (x, f) => { const b = $(`[data-x="${x}"]`, m.el); if (b) b.onclick = f; };
-  acc('compartir', () => compartirTexto(`📣 ${a.titulo}\n\n${a.cuerpo}\n\nLa Séptima Trompeta`));
+  acc('compartir', () => compartirTexto(`📣 ${a.titulo}\n\n${a.cuerpo}\n\nLa Séptima Trompeta`, 'Compartir aviso', { etiqueta: 'Aviso', titulo: a.titulo, cuerpo: a.cuerpo }));
   acc('editar', () => { m.cerrar(); setTimeout(() => formularioAviso(a), 200); });
   acc('fijar', async () => {
     try { await db.update('avisos', a.id, { fijado: !a.fijado }); toast(a.fijado ? 'Aviso desfijado' : 'Aviso fijado arriba'); m.cerrar(); }
