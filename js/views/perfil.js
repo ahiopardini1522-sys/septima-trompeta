@@ -86,7 +86,7 @@ export default function vistaPerfil(ctx) {
         <button id="cambiar-pass">${icono('candado')} Cambiar contraseña</button>
         <button id="salir" style="color:var(--rojo)">${icono('salir')} Cerrar sesión</button>
       </div>
-      <p class="centro texto-2" style="font-size:.78rem">LA SÉPTIMA TROMPETA · versión 1.0${MODO === 'local' ? ' · modo de prueba local' : ''}</p>`;
+      <p class="centro texto-2" style="font-size:.78rem">LA SÉPTIMA TROMPETA · versión 3.0${MODO === 'local' ? ' · modo de prueba local' : ''}</p>`;
 
     $('#foto', ctx.el).onchange = async (e) => {
       const f = e.target.files[0]; if (!f) return;
